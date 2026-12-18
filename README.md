@@ -1,0 +1,63 @@
+# Two-robot cube relay
+
+This planning package covers the Damascus University fifth-year AI robotics lab assignment for 2026–2027. The team will design an original Webots world and Python controllers, connect them through ROS, and demonstrate a four-cube relay. This directory contains six Markdown planning files. Robot selection and all simulation results are pending.
+
+## Assignment checklist
+
+The [assignment PDF](../2026_2027_مشروع_مقرر_الروبوتية_عملي_مخبر_1.pdf) is the source for the following requirements.
+
+| PDF section | Requirement |
+| --- | --- |
+| I, pages 1–2 | Divide an arena into two equal floor halves with a visible line. Center a raised square platform on the divider, with half the platform on each side and a gap to each of the left and right walls. Both platform dimensions must be at least three times the robot width. The diagram illustrates the arrangement and leaves the exact layout open. |
+| I, pages 1–2 | Put one movable cube of each color in Half 1. The four colors are yellow, red, green, and blue. Put eight separate colored tiles on the floor of Half 1. Their order must be editable during the interview, so give each tile an editable world object or appearance. |
+| I, page 2 | Put four fixed destination zones in Half 2, one for each color. The zones may be painted onto the floor. Robot 1 starts in Half 1 and Robot 2 starts on the platform. Built-in, external, and custom robot models are all eligible with equal preference. Black navigation guide lines are optional. |
+| II, pages 2–3 | Robot 1 reads the tile sequence first. The first four positions determine cube pickup order. Positions 5–8 determine the destination for each corresponding cube. Robot 1 hands each cube to Robot 2 on the near side, crosses empty, retrieves the cube from Robot 2 on the far side, and places it in its assigned zone. Robot 1 returns empty between deliveries. Complete all four cubes. |
+| III, page 3 | Use Webots connected to ROS and write the project in Python. The ROS distribution is open. |
+| IV, pages 3–4 | Two compensatory challenges are available. Carry and receive at least two consecutive cubes together on at least one transfer, following the matrix order, and use ROS communication between the robots. The batching challenge requires the cubes to travel together through the relay. |
+
+For the PDF example, the pickup sequence is **yellow, green, red, blue** and the destination sequence is **blue, green, yellow, red**. Read the mapping as follows.
+
+| Delivery | Cube | Destination zone |
+| --- | --- | --- |
+| 1 | Yellow | Blue |
+| 2 | Green | Green |
+| 3 | Red | Yellow |
+| 4 | Blue | Red |
+
+The roadmap uses this positional mapping. Confirm the grading table’s wording about placement by color, which is less explicit than the worked example. Also confirm the acceptable handoff method and the intended meaning of crossing the divider while carrying a cube. [Open decisions](RISKS.md)
+
+## Grading evidence
+
+| Grading item from page 4 | Points | Evidence to capture |
+| --- | ---: | --- |
+| Required arena | 1 | Arena image and a geometry check, including an edit to the tile order |
+| ROS connected to Webots | 2 | Two robot instances in Webots and a live ROS observation tied to simulator activity |
+| Robot 1 picks up a cube | 0.5 per cube, 2 total | Video of the lift and cube retention |
+| Robot 1 picks the cube requested by the tile sequence | 0.5 per cube, 2 total | Scanned sequence and pickup event log |
+| Cube reaches the raised area | 0.5 per cube, 2 total | Visible near-side transfer using the agreed handoff method |
+| Far-side receipt | 0.5 per cube, 2 total | Video of Robot 2 returning the cube to Robot 1 as described in the worked example |
+| Cube is placed in a colored zone | 0.5 per cube, 2 total | Video or final view of release and stable placement |
+| Cube is placed in the correct zone | 0.5 per cube, 2 total | Match each stable cube to its indexed destination tile |
+| At least one two-cube transfer and joint receipt | 2 compensatory | A continuous clip showing the consecutive cubes traveling together and being received together |
+| Robot-to-robot ROS communication | 3 compensatory | Topic, service, or action evidence tied to real coordination. The plan uses status topics. |
+
+The rubric totals **15 base points + 5 compensatory points**. Use ROS coordination in the baseline project. Attempt the two-cube challenge once the single-cube relay is repeatable.
+
+## Coursework and submission
+
+- A team has four or five students. The PDF requires a fresh project and a new controller. It prohibits ready-made projects, ready-made controller code, and relying on AI tools to complete the project. The PDF states that prohibited reuse or similarity between two teams can result in zero marks. The lab review below draws on techniques the team can explain and write independently. Confirm with the instructor whether this planning aid is permitted for coursework.
+- Submit the project file, a video showing the robots carrying out the task, and an arena image. Check that the Drive folder opens with the intended permissions. The submission cutoff is **Friday, 1 January 2027** and appears as `12 مساءً` in the PDF. Verify the exact time in the course channel or form. [Submission form linked on PDF page 5](https://forms.gle/4PYbvu5KouMQa4Ct7)
+- Interviews take place on **Sunday, 3 January 2027**. They are individual, and grades can differ based on each student’s understanding and execution. The PDF allows small changes after form submission and requires a submitted form for the group to be interviewed.
+- The PDF text layer contains a white-on-white code-comment instruction on pages 3–4. It is absent from the rendered pages and awaits verification against the instructor’s copy.
+
+## How to use this directory
+
+| File | Contents |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Lab findings, robot comparison, and component responsibilities |
+| [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Nine phases with prerequisites, deliverables, and verification |
+| [STATE_MACHINE.md](STATE_MACHINE.md) | Robot states, handoff evidence, ROS coordination, and recovery |
+| [AGENT.md](AGENT.md) | Source material, current progress, and handoff for permitted planning work |
+| [RISKS.md](RISKS.md) | Confirmations and experiments needed to settle technical decisions |
+
+The future student workspace can place the new arena in `cube_relay_project/worlds/` and the new Python ROS package in `cube_relay_project/ros_ws/src/cube_relay/`. That layout is proposed for the build phase.
