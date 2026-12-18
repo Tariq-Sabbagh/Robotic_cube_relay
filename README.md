@@ -1,10 +1,14 @@
 # Two-robot cube relay
 
-This planning package covers the Damascus University fifth-year AI robotics lab assignment for 2026–2027. The team will design an original Webots world and Python controllers, connect them through ROS, and demonstrate a four-cube relay. This directory contains six Markdown planning files. Confirmation of the robot pair awaits the feasibility trials.
+This planning package covers the Damascus University fifth-year AI robotics lab assignment for 2026–2027. The team will design an original Webots world and Python controllers, connect them through ROS, and demonstrate a four-cube relay. Confirmation of the robot pair awaits the feasibility trials.
 
 ## Current Phase 1 decision
 
 The team chose the **KUKA youBot** as its primary candidate. Evaluate one stock single-arm youBot per role. Each robot carries one cube at a time in its gripper during loaded travel and leaves its built-in rear plate empty. The tray remains available for a later experiment if the team pursues the optional **+2-point** two-cube challenge. The candidate pair is provisional until the grasp, reach, clearance, and docking tests pass. [Model evidence](ARCHITECTURE.md#phase-1-youbot-feasibility) · [Feasibility checks](IMPLEMENTATION_PLAN.md#1-robot-selection-and-feasibility)
+
+## Current Phase 2 review
+
+ROS is pending installation. The manual setup guide separates four checks that can be reviewed one at a time. Verify the Jazzy installation, exchange a message using only the ROS CLI, work through the TA’s Python publisher/subscriber exercise, and then install and check the matching Webots driver. Review the evidence before moving to the arena. [TA guide](../ros2_publisher_subscriber_descriptive_guide.pdf) · [Phase 2 setup](ROS_SETUP.md)
 
 ## Assignment checklist
 
@@ -49,7 +53,7 @@ The rubric totals **15 base points + 5 compensatory points**. Use ROS coordinati
 
 ## Coursework and submission
 
-- A team has four or five students. The PDF requires a fresh project and a new controller. It prohibits ready-made projects, ready-made controller code, and relying on AI tools to complete the project. The PDF states that prohibited reuse or similarity between two teams can result in zero marks. The lab review below draws on techniques the team can explain and write independently. Confirm with the instructor whether this planning aid is permitted for coursework.
+- A team has four or five students. The written assignment calls for a fresh project and original controller work and includes restrictions on ready-made projects, controller code, and AI use. The team reports that its TA permits AI assistance provided everyone fully understands what they build and how it works. Keep the student project original and review each phase together so everyone can explain its behavior and evidence.
 - Submit the project file, a video showing the robots carrying out the task, and an arena image. Check that the Drive folder opens with the intended permissions. The submission cutoff is **Friday, 1 January 2027** and appears as `12 مساءً` in the PDF. Verify the exact time in the course channel or form. [Submission form linked on PDF page 5](https://forms.gle/4PYbvu5KouMQa4Ct7)
 - Interviews take place on **Sunday, 3 January 2027**. They are individual, and grades can differ based on each student’s understanding and execution. The PDF allows small changes after form submission and requires a submitted form for the group to be interviewed.
 - The PDF text layer contains a white-on-white code-comment instruction on pages 3–4. It is absent from the rendered pages and awaits verification against the instructor’s copy.
@@ -61,7 +65,8 @@ The rubric totals **15 base points + 5 compensatory points**. Use ROS coordinati
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Lab findings, robot comparison, and component responsibilities |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Nine phases with prerequisites, deliverables, and verification |
 | [STATE_MACHINE.md](STATE_MACHINE.md) | Robot states, handoff evidence, ROS coordination, and recovery |
-| [AGENT.md](AGENT.md) | Source material, current progress, and handoff for permitted planning work |
+| [AGENTS.md](AGENTS.md) | Source material, current progress, and the team’s phase-by-phase review instructions |
 | [RISKS.md](RISKS.md) | Confirmations and experiments needed to settle technical decisions |
+| [ROS_SETUP.md](ROS_SETUP.md) | TA guide analysis, manual Jazzy commands, and Phase 2 review checks |
 
 The future student workspace can place the new arena in `cube_relay_project/worlds/` and the new Python ROS package in `cube_relay_project/ros_ws/src/cube_relay/`. That layout is proposed for the build phase.

@@ -26,11 +26,11 @@ Select the youBot for both roles if the required positions and transfers pass wi
 
 ## 2. Verify the development environment
 
-- **Objective.** Agree on one repeatable Webots, ROS, driver, and Python stack for all team members.
-- **Prerequisites.** Use the instructor’s mandated stack if specified. Otherwise start with Ubuntu 24.04, system Python 3.12, Webots R2025a, ROS 2 Jazzy, and the matching Webots ROS driver version documented in [Architecture](ARCHITECTURE.md).
-- **Deliverable.** A recorded version list, environment setup for the team, and a minimal team-built integration check with two uniquely named robot bindings.
-- **Verification.** Observe a sensor update from each Webots robot in its own Python controller and a harmless ROS status exchange. Check that pausing and resetting the world has the expected effect and that a missing robot binding is visible.
-- **Challenge.** The lab worlds span Webots releases, and the existing virtual environment is isolated from system packages. Verify imports and robot bindings from the same environment used for the demonstration.
+- **Objective.** Make ROS and Python work on their own before introducing Webots. Build understanding from the TA’s publisher/subscriber exercise and keep the simulator check small.
+- **Prerequisites.** Review the [manual ROS setup guide](ROS_SETUP.md) with the team. The prepared stack is Ubuntu 24.04, system Python 3.12, ROS 2 Jazzy, Webots R2025a, and the driver version that targets R2025a. The team runs installation commands after review.
+- **Deliverable.** A version record and evidence for four checkpoints. Confirm Jazzy and its Python imports, exchange one harmless topic in two terminals, build and explain the TA’s Python exercise in a scratch workspace, then verify the driver package and two distinct robot bindings in a minimal scene.
+- **Verification.** At the CLI checkpoint, explain the topic, type, and endpoint counts. At the exercise checkpoint, predict what changes in the subscriber output after changing the publisher’s text or timer. At the Webots checkpoint, match a device reading and harmless status to each binding, then observe pause and reset behavior. Review those results together before Phase 3.
+- **Challenge.** A ROS package can be installed but unavailable in an unsourced terminal. A scratch workspace overlay can mask the intended package, and the old virtual environment can change which Python modules are visible. Start each check in a clean terminal and add only the setup files needed for that check.
 
 ## 3. Lay out the new virtual arena
 
@@ -75,7 +75,7 @@ Select the youBot for both roles if the required positions and transfers pass wi
 ## 8. Exercise the ROS handoff
 
 - **Objective.** Coordinate one complete pickup, relay, retrieval, and placement using the two ROS status topics.
-- **Prerequisites.** Both controllers work independently and share the same geometry, color vocabulary, and state meanings.
+- **Prerequisites.** Both controllers work independently and share the same geometry, color vocabulary, and state meanings. Reuse the topic inspection workflow learned in Phase 2 to examine both relay directions.
 - **Deliverable.** A captured ROS trace showing each reported phase, with run and cube index, alongside the same physical events in Webots.
 - **Verification.** Delay or repeat a status, present one with a previous run ID or wrong cube index, and omit one altogether. Verify that valid repeated statuses leave the next motion unchanged and that lost progress reaches the planned fault state. Reset both controllers and the world and start a fresh run.
 - **Challenge.** A peer message can arrive before the local robot reaches the required pose. Check both local evidence and the matching peer phase before moving.
