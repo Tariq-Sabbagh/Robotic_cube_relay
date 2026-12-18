@@ -1,6 +1,6 @@
 # Robot states and ROS coordination
 
-One cube is active per run cycle. Robot 1 owns the job list and its index. Robot 2 moves the same cube across the platform and reports custody and clearance. Keep one local state variable per robot and use the state tables to implement ordinary conditional branches in the student controllers.
+One cube is active per run cycle. Robot 1 owns the job list and its index. Robot 2 moves the same cube across the platform and reports custody and clearance. The proposed single-arm youBots hold the active cube in the gripper during loaded travel and have no tray-loading step. Before Robot 1 crosses, confirm its gripper is empty and Robot 2 has accepted the cube. Keep one local state variable per robot and use the state tables to implement ordinary conditional branches in the student controllers. [Phase 1 feasibility](ARCHITECTURE.md#phase-1-youbot-feasibility)
 
 The baseline below assumes marked near and far pads on the platform as a provisional handoff design. Use it for the arena only if the instructor accepts placement and pickup on the pads. A direct transfer uses the same main states with the extra grip-and-release checks described below. Near and far refer to the starting half and destination half respectively.
 
@@ -24,7 +24,7 @@ The baseline below assumes marked near and far pads on the platform as a provisi
 | --- | --- | --- |
 | Start and wait near | Initialize devices, reach a clear ready pose on the platform, and join the run announced by Robot 1. | The active near-side offer matches this run and cube index, with the required clear condition for the selected handoff. |
 | Acquire near side | Pick from the near pad after Robot 1 is clear, or acquire the cube during the approved direct exchange. | The cube follows a verified lift, Robot 1 has relinquished it, and the arms are clear. Confirm acceptance. |
-| Relay on platform | Carry the cube to the far-side handoff position using the measured reach or repositioning route. | The relay pose is stable and Robot 1 reports that it is stopped at the far dock and ready to receive. |
+| Relay on platform | Carry the cube in the gripper to the far-side handoff position. Use a stationary base if both transfers are reachable. Use the tested platform route if the arm needs a second dock. | The relay pose is stable and Robot 1 reports that it is stopped at the far dock and ready to receive. |
 | Present and return | Put the cube on the far pad and clear the arm, or present and release it directly after Robot 1 confirms its grip. | Robot 1 confirms receipt of the same cube and Robot 2 has relinquished it. |
 | Clear and reset | Move back to the ready pose safely and report readiness for the next index. After the final cube, report clear and wait for the run to end. | Robot 2 is ready for the next near-side offer or has finished the final exchange. |
 | Fault | Stop base motion, keep any secure grasp, and publish the failed phase. | The team resets both robots and the world together. |

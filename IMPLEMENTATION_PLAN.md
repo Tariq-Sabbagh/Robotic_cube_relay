@@ -2,13 +2,27 @@
 
 Work from independent tests to a one-cube relay and then a complete four-cube run. Keep a short record of measured limits and decisions alongside the phase that produced them. The checks below are planned student activities.
 
-## 1. Confirm the assignment and shortlist the robots
+## 1. Robot selection and feasibility
 
-- **Objective.** Translate the PDF into a checklist the team can demonstrate and grade. Shortlist the youBot and TIAGo for both roles.
-- **Prerequisites.** Read the five-page PDF, work through its example by hand, and review the [requirements and grading evidence](README.md).
-- **Deliverable.** A shortlist for each role, a requirement-to-test checklist, and a record of the instructor’s answers on handoff, crossing boundary, tile rules, and permitted sensing.
-- **Verification.** Every teammate can explain why a yellow cube goes to the blue area in the PDF example and why Robot 1 must cross empty.
-- **Challenge.** The same platform must meet the assignment’s minimum size and permit useful arm reaches. Finalize the hardware after the physical trials in Phase 5.
+- **Objective.** Evaluate two stock R2025a single-arm KUKA youBots for the mandatory four-cube relay. Carry one cube at a time in the gripper between exchanges. Keep the rear plate empty in the baseline. The +2 batching challenge is a separate decision after the baseline works.
+- **Prerequisites.** Read the five-page PDF, work through its example by hand, and review the [verified model notes and sensing choices](ARCHITECTURE.md#phase-1-youbot-feasibility). Confirm the acceptable handoff and crossing boundary, tile rules, and permitted evidence for docking and custody.
+- **Deliverable.** A paper feasibility decision, a provisional sketch with floor stations and platform-side docks, and a list of the dimensions and observations to gather later. Record the single-arm model and empty-plate policy as the baseline for evaluation. Leave cube dimensions, platform height, final sensor mounts, and adoption of the pair open.
+- **Verification.** Walk through the route from the cube’s pickup station to its indexed destination and identify the grasp, travel, and release evidence for both robots. Account for the minimum platform size, both wall-side gaps, and the empty crossing route in the sketch. The paper review establishes the candidate for later trials. Use the Phase 5 reach, grip, and clearance results to confirm model suitability.
+- **Challenge.** Robot 1 works from floor level and Robot 2 works from the raised surface. The two arms must access the same handoff locations with space to approach and withdraw. If one Robot 2 pose cannot reach both sides, check whether two stopped poses and a short safe route fit on the platform.
+
+### Measurements for the later feasibility trials
+
+These are planned checks for after the documentation review. Record the dock position, target height and offset, cube size and mass, observed clearances, and feedback used for each trial.
+
+| Trial | Pass evidence | First adjustment if it fails |
+| --- | --- | --- |
+| Gripper opening, lift, and carry | A cube fits with opening clearance, the fingers hold it through a short lift and a representative drive and stop, and release leaves it resting on the target. An empty or obstructed grasp is distinguishable from a successful lift. | Review gripping faces, cube size and friction, and the planned carry pose. Recheck the feedback used to confirm possession. |
+| Robot 1 floor and platform reach | From stopped docks, reach a floor pickup, the near-side offer position, the far-side receipt position, and each required floor-zone release. The arm and cube clear the base and platform through each approach and retreat. | Adjust dock positions and platform height within assignment constraints. Check wrist orientation before extending reach. |
+| Robot 2 near-to-far transfer | Acquire at the near site and return at the far site while maintaining base support on the platform and clearing the platform edge. Check a single position first, then two positions if needed. | Move the handoff sites within the approved layout or test a short repositioning route on top. |
+| Shared handoff | With platform pads, both arms independently reach each agreed pad and can take turns entering. With direct transfer, a stationary donor and receiver can grip the same cube pose without interference and can withdraw after release. | Adjust the shared pose or the approved pad position while preserving the divider rule. |
+| Feedback and crossing | Robot 1 can read the eight tiles and check a requested cube color. Both robots can distinguish possession, clearance, and receipt using permitted observations. The worst observed docking and stopping errors fit within the chosen margins. Robot 1 can make both legs of the floor crossing with its gripper and plate empty. | Calibrate the view or one permitted docking aid, then retest before changing the controller architecture. |
+
+Select the youBot for both roles if the required positions and transfers pass with repeatable margin. If either role still fails after the geometry adjustments above, compare an alternate for that role against the same criteria. Keep the environment and later tests unexecuted until the team has reviewed Phase 1.
 
 ## 2. Verify the development environment
 
@@ -22,7 +36,7 @@ Work from independent tests to a one-cube relay and then a complete four-cube ru
 
 - **Objective.** Build the arena geometry and place the pickup stations, tile board, fixed destinations, and robot starting poses.
 - **Prerequisites.** Use candidate footprints, the PDF layout rules, a provisional handoff method, and the stack from Phase 2.
-- **Deliverable.** An original world with a centered square platform, two equal halves, four movable colored cubes, eight independently editable tile positions, and four fixed colored zones. Include a diagram or dimension sheet with the centerline, each robot’s docking sites, and the empty crossing route. Make starting robot and cube poses reproducible after reset.
+- **Deliverable.** An original world with a centered square platform, two equal halves, four movable colored cubes, eight independently editable tile positions, and four fixed colored zones. Include a diagram or dimension sheet with the centerline, each robot’s docking sites, and the empty crossing route. Record the Mecanum wheel contact settings for the floor and platform. Make starting robot and cube poses reproducible after reset.
 - **Verification.** Measure both platform dimensions and gaps. Change at least one tile color in the scene and confirm the change is visible in the planned camera view while destination colors stay fixed. Inspect both robots’ base and arm envelopes at the handoff points.
 - **Challenge.** Platform height, cube physics, and docking clearances interact. Keep this initial layout adjustable until the reach and retention trials pass.
 
@@ -38,7 +52,7 @@ Work from independent tests to a one-cube relay and then a complete four-cube ru
 
 - **Objective.** Select the final robot pair and prove each operation before introducing the peer robot’s task logic.
 - **Prerequisites.** Use a team-built test scene, realistic cube physics, a platform of adjustable height, a device inventory, and the candidate models. Use a stationary peer or marked positions where a second arm is needed for geometry checks.
-- **Deliverable.** Recorded device names and units, repeatable docking tolerances, usable joint poses, calibrated cube and gripper dimensions, and the chosen robots for the two roles.
+- **Deliverable.** The completed Phase 1 trial record, including device names and units, repeatable docking tolerances, usable joint poses, calibrated cube and gripper dimensions, and the chosen robots for the two roles.
 - **Verification.** Run forward, backward, turn, stop, and, where supported, lateral travel at low speed. Repeat docking with an empty and loaded robot. Record sensor readings over known tile colors and relevant lines or obstacles. Test arm home, approach, grasp, lift, carry, clear, and release at the floor, both platform edges, and the destinations. Test a stalled move and an unreachable grasp. Confirm Robot 2 can reach both sides safely or reposition within platform limits.
 - **Challenge.** Gripper feedback that indicates the fingers stopped can also mean they hit a surface. Confirm the cube follows a small lift and remains stable during the normal carry motion. Record the observed evidence and the limits the team selects.
 

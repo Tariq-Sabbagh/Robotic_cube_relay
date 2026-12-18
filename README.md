@@ -1,6 +1,10 @@
 # Two-robot cube relay
 
-This planning package covers the Damascus University fifth-year AI robotics lab assignment for 2026–2027. The team will design an original Webots world and Python controllers, connect them through ROS, and demonstrate a four-cube relay. This directory contains six Markdown planning files. Robot selection and all simulation results are pending.
+This planning package covers the Damascus University fifth-year AI robotics lab assignment for 2026–2027. The team will design an original Webots world and Python controllers, connect them through ROS, and demonstrate a four-cube relay. This directory contains six Markdown planning files. Confirmation of the robot pair awaits the feasibility trials.
+
+## Current Phase 1 decision
+
+The team chose the **KUKA youBot** as its primary candidate. Evaluate one stock single-arm youBot per role. Each robot carries one cube at a time in its gripper during loaded travel and leaves its built-in rear plate empty. The tray remains available for a later experiment if the team pursues the optional **+2-point** two-cube challenge. The candidate pair is provisional until the grasp, reach, clearance, and docking tests pass. [Model evidence](ARCHITECTURE.md#phase-1-youbot-feasibility) · [Feasibility checks](IMPLEMENTATION_PLAN.md#1-robot-selection-and-feasibility)
 
 ## Assignment checklist
 
