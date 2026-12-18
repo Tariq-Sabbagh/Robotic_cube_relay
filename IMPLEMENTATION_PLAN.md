@@ -36,8 +36,8 @@ Select the youBot for both roles if the required positions and transfers pass wi
 
 - **Objective.** Build the arena geometry and place the pickup stations, tile board, fixed destinations, and robot starting poses.
 - **Prerequisites.** Use candidate footprints, the PDF layout rules, a provisional handoff method, and the stack from Phase 2.
-- **Deliverable.** An original world with a centered square platform, two equal halves, four movable colored cubes, eight independently editable tile positions, and four fixed colored zones. Include a diagram or dimension sheet with the centerline, each robot’s docking sites, and the empty crossing route. Record the Mecanum wheel contact settings for the floor and platform. Make starting robot and cube poses reproducible after reset.
-- **Verification.** Measure both platform dimensions and gaps. Change at least one tile color in the scene and confirm the change is visible in the planned camera view while destination colors stay fixed. Inspect both robots’ base and arm envelopes at the handoff points.
+- **Deliverable.** The [first arena world](worlds/cube_relay.wbt) has a centered square platform, two equal halves, four physical colored cubes, eight independently editable tiles, and four fixed colored zones. [Phase 3 notes](PHASE_3.md) record the dimensions, docks, empty crossing route, and Mecanum contact reference. Load the saved scene to restore the starting poses.
+- **Verification.** Open paused and check both platform dimensions and gaps. Swap the first two tiles and read the changed sequence while the cubes and zones stay fixed. Inspect the base stops and handoff marks and capture a top-down review image. Camera visibility and arm reach are measured in the later sensing and manipulation trials.
 - **Challenge.** Platform height, cube physics, and docking clearances interact. Keep this initial layout adjustable until the reach and retention trials pass.
 
 ## 4. Define responsibilities and device interfaces

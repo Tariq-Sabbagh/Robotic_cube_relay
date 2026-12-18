@@ -6,9 +6,9 @@ This planning package covers the Damascus University fifth-year AI robotics lab 
 
 The team chose the **KUKA youBot** as its primary candidate. Evaluate one stock single-arm youBot per role. Each robot carries one cube at a time in its gripper during loaded travel and leaves its built-in rear plate empty. The tray remains available for a later experiment if the team pursues the optional **+2-point** two-cube challenge. The candidate pair is provisional until the grasp, reach, clearance, and docking tests pass. [Model evidence](ARCHITECTURE.md#phase-1-youbot-feasibility) · [Feasibility checks](IMPLEMENTATION_PLAN.md#1-robot-selection-and-feasibility)
 
-## Current Phase 2 review
+## Phase 3 arena review
 
-ROS is pending installation. The manual setup guide separates four checks that can be reviewed one at a time. Verify the Jazzy installation, exchange a message using only the ROS CLI, work through the TA’s Python publisher/subscriber exercise, and then install and check the matching Webots driver. Review the evidence before moving to the arena. [TA guide](../ros2_publisher_subscriber_descriptive_guide.pdf) · [Phase 2 setup](ROS_SETUP.md)
+The team reports that the Phase 2 setup and checks are complete. The [Phase 3 Webots world](worlds/cube_relay.wbt) now follows the team’s layout sketch, with both youBots, a centered platform, editable tiles, docking marks, and the empty crossing guide. Use the [arena review checklist](PHASE_3.md) to verify the layout and tile editing before moving on to controllers. The [Phase 2 setup](ROS_SETUP.md) remains the reference for a fresh workstation.
 
 ## Assignment checklist
 
@@ -68,5 +68,6 @@ The rubric totals **15 base points + 5 compensatory points**. Use ROS coordinati
 | [AGENTS.md](AGENTS.md) | Source material, current progress, and the team’s phase-by-phase review instructions |
 | [RISKS.md](RISKS.md) | Confirmations and experiments needed to settle technical decisions |
 | [ROS_SETUP.md](ROS_SETUP.md) | TA guide analysis, manual Jazzy commands, and Phase 2 review checks |
+| [PHASE_3.md](PHASE_3.md) | Arena dimensions, how to edit the board, and the review checklist |
 
-The future student workspace can place the new arena in `cube_relay_project/worlds/` and the new Python ROS package in `cube_relay_project/ros_ws/src/cube_relay/`. That layout is proposed for the build phase.
+The arena lives in `cube_relay_project/worlds/`. The proposed location for the later Python ROS package is `cube_relay_project/ros_ws/src/cube_relay/`.
