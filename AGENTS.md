@@ -33,7 +33,7 @@ The team reports that the TA allows AI assistance as long as students fully unde
 - **Phase 1 documentation is complete.** The team chose the KUKA youBot as its primary candidate. The proposed pair is two R2025a stock single-arm models with their built-in rear plates fitted and empty. The pinned PROTO verifies the wheel, arm, and finger sensors and the presence of the plate. It has no built-in camera. Add color sensing to Robot 1 through `bodySlot` during the later build. [Model evidence and provisional sensor plan](ARCHITECTURE.md#phase-1-youbot-feasibility)
 - **Phase 2 is complete as reported by the team.** [ROS_SETUP.md](ROS_SETUP.md) records the TA materials, manual install steps, and the checks the team ran. Preserve the team’s evidence of those checks if needed for later debugging.
 - **Phase 3 world is ready for layout review.** [cube_relay.wbt](worlds/cube_relay.wbt) implements the user’s sketch using a 6 m × 5 m arena and a centered 1.50 m square platform. [PHASE_3.md](PHASE_3.md) explains the tile edit, preset colors, and review checklist. Both robots are parked for this phase.
-- **Phase 4 passed in the simulator.** The ROS launch connects to `robot_1` and `robot_2`. Both robots reported finite readings for four wheel, five arm, and two finger sensors. The next step is a measured base-motion check. Follow [CHECKPOINTS.md](CHECKPOINTS.md) for the latest verified behavior.
+- **Phase 4 and the base motion trial passed in the simulator.** Both ROS device bindings report finite readings, and the GPS and inertial unit close the loop for floor and platform docking. The next step is the physical grasp and release trial. Follow [CHECKPOINTS.md](CHECKPOINTS.md) for the latest verified behavior.
 
 ## Continue from the current evidence
 

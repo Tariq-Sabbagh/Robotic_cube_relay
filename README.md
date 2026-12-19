@@ -25,6 +25,8 @@ ros2 launch cube_relay relay.launch.py
 
 In another Jazzy terminal, `ros2 topic echo --once /cube_relay/robot_1/devices` and the corresponding `robot_2` topic should each report four wheel readings, five arm readings, and two finger readings. The status comes from sensors on the two running Webots robots. See [CHECKPOINTS.md](CHECKPOINTS.md) for what has passed.
 
+For the base test, run `ros2 launch cube_relay relay.launch.py stage:=motion mode:=fast gui:=false` in the same sourced environment. Both robots drive forward, strafe, turn, and return to their starting pose. The wheels stop at each target and the test checks the settled position and heading. The controller reads the on-board simulated GPS and inertial unit and applies a small proportional correction to the four wheel speeds. A passing run logs `MOTION robot_1 PASS` and `MOTION robot_2 PASS`. Stop the launch with Ctrl+C.
+
 ## Assignment checklist
 
 The [assignment PDF](../2026_2027_مشروع_مقرر_الروبوتية_عملي_مخبر_1.pdf) is the source for the following requirements.

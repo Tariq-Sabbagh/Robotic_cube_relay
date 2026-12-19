@@ -29,6 +29,7 @@ def start_world(context):
     return [
         # A terminal inside a different Snap must still use the same sockets as the driver.
         SetEnvironmentVariable("WEBOTS_TMPDIR", os.getenv("WEBOTS_TMPDIR") or tempfile.gettempdir()),
+        SetEnvironmentVariable("CUBE_RELAY_STAGE", LaunchConfiguration("stage")),
         webots,
         *robots,
         RegisterEventHandler(OnProcessExit(target_action=webots, on_exit=[EmitEvent(event=Shutdown())])),
@@ -41,5 +42,6 @@ def generate_launch_description():
         DeclareLaunchArgument("gui", default_value="true"),
         DeclareLaunchArgument("mode", default_value="realtime"),
         DeclareLaunchArgument("port", default_value="1234"),
+        DeclareLaunchArgument("stage", default_value="devices", choices=["devices", "motion"]),
         OpaqueFunction(function=start_world),
     ])

@@ -432,6 +432,10 @@ DEF ROBOT_1 Youbot {
   name "robot_1"
   controller "<extern>"
   numberOfArms 1
+  bodySlot [
+    GPS { name "base_gps" }
+    InertialUnit { name "base_imu" }
+  ]
 }
 DEF ROBOT_2 Youbot {
   translation 0 0 0.226
@@ -439,4 +443,8 @@ DEF ROBOT_2 Youbot {
   name "robot_2"
   controller "<extern>"
   numberOfArms 1
+  bodySlot [
+    GPS { name "base_gps" }
+    InertialUnit { name "base_imu" }
+  ]
 }

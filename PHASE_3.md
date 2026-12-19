@@ -64,6 +64,7 @@ The platform top is at `z = 0.12`, with 2.25 m to each side wall and 1.75 m to t
 | `ROBOT_2` | `robot_2` | `(0, 0, 0.226)` | `3.141592654` rad, faces west |
 
 Both use `numberOfArms 1` and `controller "<extern>"`. The ROS launch binds the controllers using these exact robot names.
+Both robots now carry an origin-aligned `GPS` called `base_gps` and an `InertialUnit` called `base_imu` in `bodySlot` for closed-loop motion.
 
 | Color | Cube `translation` | Destination `translation` | RGB used for cube, zone, and matching tiles |
 | --- | --- | --- | --- |
