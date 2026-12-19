@@ -1,0 +1,15 @@
+# Build checkpoints
+
+A checked box means the listed behavior passed. Use the commit description or the [run instructions](README.md) to reproduce it. The optional two-cube challenge follows the single-cube baseline.
+
+- [x] Phase 1. Review the stock single-arm youBot, its device model, and the proposed one-cube transfer. Reach and grasp are treated as separate physical tests below.
+- [x] Phase 2. Install and exercise ROS 2 Jazzy. The team reported passing the CLI and Python exercise, and the workspace has the Jazzy packages and Webots driver installed.
+- [x] Phase 3. Create and load the original arena. The paused render verified both robots, all cubes, eight editable tile nodes, four zones, both handoff marks, and the crossing guide.
+- [x] Phase 4. Launch both youBots through ROS and verify all stock motor and position sensor bindings. Both ROS device topics reported four wheel sensors, five arm sensors, and two finger sensors after receiving finite values from Webots.
+- [ ] Phase 5a. Verify base movement, turning, docking, and stopping in Webots.
+- [ ] Phase 5b. Verify physical grasp, lift, carry, and release at floor and platform heights.
+- [ ] Phase 6. Read the editable RGB board, map the four jobs, and verify cube colors at pickup.
+- [ ] Phase 7. Implement and verify the two robot state sequences and their completion guards.
+- [ ] Phase 8. Transfer one cube across the platform using ROS status messages in both directions.
+- [ ] Phase 9. Repeat the full four-cube run, test a reordered board and a failure, and document the results.
+- [ ] Optional bonus. Transport and receive two cubes together.

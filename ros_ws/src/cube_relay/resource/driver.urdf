@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="youBot">
+  <webots>
+    <plugin type="cube_relay.driver.RelayDriver"/>
+  </webots>
+</robot>

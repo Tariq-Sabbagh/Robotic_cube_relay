@@ -426,17 +426,17 @@ DEF ZONE_BLUE Pose {
   ]
 }
 
-# These are parked models for checking the scene and geometry.
+# The ROS launch binds the two named external controllers.
 DEF ROBOT_1 Youbot {
   translation -1.98 -0.22 0.106
   name "robot_1"
-  controller "<none>"
+  controller "<extern>"
   numberOfArms 1
 }
 DEF ROBOT_2 Youbot {
   translation 0 0 0.226
   rotation 0 0 1 3.141592654
   name "robot_2"
-  controller "<none>"
+  controller "<extern>"
   numberOfArms 1
 }

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>cube_relay</name>
+  <version>0.1.0</version>
+  <description>Two youBots coordinating a physical cube relay in Webots</description>
+  <maintainer email="125190497+Tariq-Sabbagh@users.noreply.github.com">Cube relay team</maintainer>
+  <license>UNLICENSED</license>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>webots_ros2_driver</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

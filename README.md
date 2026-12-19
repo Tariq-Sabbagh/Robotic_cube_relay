@@ -10,6 +10,21 @@ The team chose the **KUKA youBot** as its primary candidate. Evaluate one stock 
 
 The team reports that the Phase 2 setup and checks are complete. The [Phase 3 Webots world](worlds/cube_relay.wbt) now follows the team’s layout sketch, with both youBots, a centered platform, editable tiles, docking marks, and the empty crossing guide. Use the [arena review checklist](PHASE_3.md) to verify the layout and tile editing before moving on to controllers. The [Phase 2 setup](ROS_SETUP.md) remains the reference for a fresh workstation.
 
+## Run the current build
+
+Run these commands from the project directory with ROS 2 Jazzy and Webots R2025a installed.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+cd ros_ws
+colcon build --packages-select cube_relay
+source install/setup.bash
+export ROS2_WEBOTS_HOME=/usr/local/webots
+ros2 launch cube_relay relay.launch.py
+```
+
+In another Jazzy terminal, `ros2 topic echo --once /cube_relay/robot_1/devices` and the corresponding `robot_2` topic should each report four wheel readings, five arm readings, and two finger readings. The status comes from sensors on the two running Webots robots. See [CHECKPOINTS.md](CHECKPOINTS.md) for what has passed.
+
 ## Assignment checklist
 
 The [assignment PDF](../2026_2027_مشروع_مقرر_الروبوتية_عملي_مخبر_1.pdf) is the source for the following requirements.
