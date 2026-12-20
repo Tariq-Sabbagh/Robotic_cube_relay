@@ -29,6 +29,8 @@ For the base test, run `ros2 launch cube_relay relay.launch.py stage:=motion mod
 
 For the arm test, use `stage:=arm`. Robot 1 picks up the yellow cube, carries it in the jaws, and sets it on the near mark. The arm works through a hover, grasp, lift, and carry sequence using joint and finger position feedback. A separate test observer checks that the physical cube lifted and came to rest on the platform. Expect both `ARM robot_1 PASS` and `ARM_OBSERVER PASS`.
 
+For the color test, run `python3 tests/check_webots.py vision` from the project root after sourcing `ros_ws/install/setup.bash`. Robot 1 moves along the board in order, reads the RGB pixels at each tile center, and pairs the first four readings with the last four. It checks the actual cube color at each station. The test runs the original board and a temporary copy with the first two tiles swapped.
+
 ## Assignment checklist
 
 The [assignment PDF](../2026_2027_مشروع_مقرر_الروبوتية_عملي_مخبر_1.pdf) is the source for the following requirements.

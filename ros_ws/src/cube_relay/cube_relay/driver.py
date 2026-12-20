@@ -10,6 +10,7 @@ from std_msgs.msg import String
 from .arm_trial import ArmTrial
 from .devices import YouBotDevices
 from .motion_trial import MotionTrial
+from .vision_trial import VisionTrial
 
 
 class RelayDriver:
@@ -29,6 +30,8 @@ class RelayDriver:
             self.trial = MotionTrial(self.devices)
         elif self.stage == "arm" and name == "robot_1":
             self.trial = ArmTrial(self.devices)
+        elif self.stage == "vision" and name == "robot_1":
+            self.trial = VisionTrial(self.devices)
         self.trial_reported = False
 
     def stop(self):

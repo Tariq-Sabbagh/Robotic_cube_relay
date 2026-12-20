@@ -444,6 +444,14 @@ DEF ROBOT_1 Youbot {
   bodySlot [
     GPS { name "base_gps" }
     InertialUnit { name "base_imu" }
+    Camera {
+      name "color_camera"
+      translation 0.42 0 0.24
+      rotation 0 1 0 1.570796327
+      fieldOfView 0.72
+      width 64
+      height 64
+    }
   ]
 }
 DEF ROBOT_2 Youbot {
@@ -455,5 +463,13 @@ DEF ROBOT_2 Youbot {
   bodySlot [
     GPS { name "base_gps" }
     InertialUnit { name "base_imu" }
+    Camera {
+      name "color_camera"
+      translation 0.42 0 0.24
+      rotation 0 1 0 1.570796327
+      fieldOfView 0.72
+      width 64
+      height 64
+    }
   ]
 }

@@ -66,6 +66,7 @@ The platform top is at `z = 0.12`, with 2.25 m to each side wall and 1.75 m to t
 
 Both use `numberOfArms 1` and `controller "<extern>"`. The ROS launch binds the controllers using these exact robot names.
 Both robots now carry an origin-aligned `GPS` called `base_gps` and an `InertialUnit` called `base_imu` in `bodySlot` for closed-loop motion.
+Each robot has a downward-facing `color_camera` at local `(0.42, 0, 0.24)`, with a 0.72 rad field of view and 64 × 64 pixels. Robot 1 reads the tiles and pickup stations. The same mount on Robot 2 supports checking the platform handoff.
 
 | Color | Cube `translation` | Destination `translation` | RGB used for cube, zone, and matching tiles |
 | --- | --- | --- | --- |

@@ -34,7 +34,7 @@ The team reports that the TA allows AI assistance as long as students fully unde
 - **Phase 2 is complete as reported by the team.** [ROS_SETUP.md](ROS_SETUP.md) records the TA materials, manual install steps, and the checks the team ran. Preserve the team’s evidence of those checks if needed for later debugging.
 - **Phase 3 world is ready for layout review.** [cube_relay.wbt](worlds/cube_relay.wbt) implements the user’s sketch using a 6 m × 5 m arena and a centered 1.50 m square platform. [PHASE_3.md](PHASE_3.md) explains the tile edit, preset colors, and review checklist. Both robots are parked for this phase.
 - **Phase 4 and the base motion trial passed in the simulator.** Both ROS device bindings report finite readings, and the GPS and inertial unit close the loop for floor and platform docking. The next step is the physical grasp and release trial. Follow [CHECKPOINTS.md](CHECKPOINTS.md) for the latest verified behavior.
-- **Phase 5 grasp trial passed.** Robot 1 physically lifted the yellow cube and placed it on the near platform mark. The test-only observer checked the cube's position independently. Next verify color readings and job pairing.
+- **Phases 5 and 6 passed.** Robot 1 physically lifted the yellow cube and placed it on the near mark. The test observer checked its position. The camera read both the original and reordered boards and confirmed all four station colors. Next connect the relay states and test both sides of a handoff.
 
 ## Continue from the current evidence
 
