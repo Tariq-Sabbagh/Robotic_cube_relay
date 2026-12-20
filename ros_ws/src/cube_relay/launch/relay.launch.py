@@ -19,7 +19,8 @@ def start_world(context):
     port = LaunchConfiguration("port").perform(context)
     mode = LaunchConfiguration("mode").perform(context)
     stage = LaunchConfiguration("stage").perform(context)
-    if stage == "arm":
+    observe = stage == "arm" or LaunchConfiguration("observe").perform(context) == "true"
+    if observe:
         with tempfile.NamedTemporaryFile(mode="w", suffix=".wbt", delete=False) as fixture:
             fixture.write(Path(world).read_text())
             fixture.write('\nRobot { name "relay_observer" supervisor TRUE controller "<extern>" }\n')
@@ -35,11 +36,12 @@ def start_world(context):
         )
         for name in ("robot_1", "robot_2")
     ]
-    if stage == "arm":
+    if observe:
+        observer_model = "observer.urdf" if stage == "arm" else "relay_observer.urdf"
         robots.append(WebotsController(
             robot_name="relay_observer",
             port=port,
-            parameters=[{"robot_description": f"{share}/observer.urdf"}],
+            parameters=[{"robot_description": f"{share}/{observer_model}"}],
         ))
     return [
         # A terminal inside a different Snap must still use the same sockets as the driver.
@@ -57,6 +59,7 @@ def generate_launch_description():
         DeclareLaunchArgument("gui", default_value="true"),
         DeclareLaunchArgument("mode", default_value="realtime"),
         DeclareLaunchArgument("port", default_value="1234"),
+        DeclareLaunchArgument("observe", default_value="false", choices=["false", "true"]),
         DeclareLaunchArgument(
             "stage", default_value="devices", choices=["devices", "motion", "arm", "vision", "one", "relay"]
         ),

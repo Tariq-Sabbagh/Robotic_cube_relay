@@ -33,6 +33,8 @@ For the color test, run `python3 tests/check_webots.py vision` from the project 
 
 Use `stage:=one` to watch the controllers handle the first job. Each robot advances a simple state variable using local feedback and the current peer phase. After placing a cube on either handoff mark, the donor raises its arm and backs away before advertising that the other robot can enter. `python3 -m unittest discover -s tests -p 'test_*.py'` checks state guards from the sourced project environment.
 
+Run `python3 tests/check_webots.py one` from the project root for an independent check. The observer reads Webots ground truth and subscribes to the two ROS topics. It verifies that the yellow cube came to rest on both handoff marks and in the blue zone, Robot 1 crossed empty, and both controllers reached their completion states. The observer has no control over either robot.
+
 ## Assignment checklist
 
 The [assignment PDF](../2026_2027_مشروع_مقرر_الروبوتية_عملي_مخبر_1.pdf) is the source for the following requirements.
