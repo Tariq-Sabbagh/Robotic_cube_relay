@@ -31,6 +31,8 @@ For the arm test, use `stage:=arm`. Robot 1 picks up the yellow cube, carries it
 
 For the color test, run `python3 tests/check_webots.py vision` from the project root after sourcing `ros_ws/install/setup.bash`. Robot 1 moves along the board in order, reads the RGB pixels at each tile center, and pairs the first four readings with the last four. It checks the actual cube color at each station. The test runs the original board and a temporary copy with the first two tiles swapped.
 
+Use `stage:=one` to watch the controllers handle the first job. Each robot advances a simple state variable using local feedback and the current peer phase. After placing a cube on either handoff mark, the donor raises its arm and backs away before advertising that the other robot can enter. `python3 -m unittest discover -s tests -p 'test_*.py'` checks state guards from the sourced project environment.
+
 ## Assignment checklist
 
 The [assignment PDF](../2026_2027_مشروع_مقرر_الروبوتية_عملي_مخبر_1.pdf) is the source for the following requirements.

@@ -16,3 +16,22 @@ TILE_X = (-2.63, -2.39, -2.15, -1.91, -1.67, -1.43, -1.19, -0.95)
 TILE_Y = -2.12
 CAMERA_FORWARD = 0.42
 CAMERA_Z = 0.24
+ZONE_CENTERS = {
+    "yellow": (1.79, 1.75),
+    "red": (2.41, 1.75),
+    "green": (1.79, 1.13),
+    "blue": (2.41, 1.13),
+}
+NEAR_LOOK = (NEAR_PAD[0] + CAMERA_FORWARD, NEAR_PAD[1], math.pi)
+FAR_LOOK = (FAR_PAD[0] + CAMERA_FORWARD, FAR_PAD[1], math.pi)
+RELAY_NEAR = (-0.32, NEAR_PAD[1], math.pi)
+RELAY_FAR = (0.32, FAR_PAD[1], 0.0)
+WEST_CROSSING = (-1.32, -1.54, 0.0)
+EAST_CROSSING = (1.32, -1.54, math.pi)
+
+
+def placement_route(color):
+    x, y = ZONE_CENTERS[color]
+    if y > 1.5:
+        return [(1.34, 0.66, -math.pi / 2), (1.34, 2.11, -math.pi / 2), (x, y + 0.36, -math.pi / 2)]
+    return [(1.34, 0.66, math.pi / 2), (x, 0.66, math.pi / 2), (x, y - 0.36, math.pi / 2)]

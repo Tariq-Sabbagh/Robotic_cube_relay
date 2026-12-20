@@ -39,6 +39,7 @@ def downward_pose(x, y, z, cube_heading):
 
 
 CARRY = downward_pose(0.35, 0.0, 0.095, 0.0)
+HOME = (0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 class Arm:
@@ -53,6 +54,7 @@ class Arm:
         self.gripper.setAvailableForce(35)
         devices.other_finger.setAvailableForce(35)
         self.gripper.setPosition(OPEN)
+        self.grasp_commanded = False
         self.moves = []
         self.index = 0
         self.deadline = 0.0
@@ -75,7 +77,7 @@ class Arm:
 
     def holding(self):
         gap = sum(sensor.getValue() for sensor in self.fingers) / 2
-        return 0.006 < gap < 0.030
+        return self.grasp_commanded and 0.006 < gap < 0.030
 
     def start(self, point, pick, now, heading=0.0):
         self.devices.stop()
@@ -97,7 +99,7 @@ class Arm:
                 (grip, OPEN if pick else CLOSED, "open" if pick else "hold"),
                 (grip, CLOSED if pick else OPEN, "hold" if pick else "open"),
                 (hover, CLOSED if pick else OPEN, "hold" if pick else "open"),
-                (CARRY, CLOSED if pick else OPEN, "hold" if pick else "open"),
+                (CARRY if pick else HOME, CLOSED if pick else OPEN, "hold" if pick else "open"),
             ]
             self.command_move(now)
         except ValueError as error:
@@ -107,6 +109,7 @@ class Arm:
         angles, gap, _ = self.moves[self.index]
         self.command_arm(angles)
         self.gripper.setPosition(gap)
+        self.grasp_commanded = gap == CLOSED
         self.started = now
         self.deadline = now + 5.0
 
@@ -118,7 +121,11 @@ class Arm:
         fingers_ready = self.holding() if condition == "hold" else open_fingers
         if now > self.deadline:
             openings = tuple(round(sensor.getValue(), 4) for sensor in self.fingers)
-            self.error = f"arm move {self.index} timed out ({condition}, finger positions {openings})"
+            errors = tuple(
+                round(sensor.getValue() - angle, 3)
+                for sensor, angle in zip(self.devices.arm_sensors, angles)
+            )
+            self.error = f"arm move {self.index} timed out ({condition}, fingers {openings}, joint errors {errors})"
         elif now - self.started >= 0.7 and self.angles_reached(angles) and fingers_ready:
             self.index += 1
             if self.index == len(self.moves):

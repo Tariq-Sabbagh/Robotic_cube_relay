@@ -57,6 +57,8 @@ def generate_launch_description():
         DeclareLaunchArgument("gui", default_value="true"),
         DeclareLaunchArgument("mode", default_value="realtime"),
         DeclareLaunchArgument("port", default_value="1234"),
-        DeclareLaunchArgument("stage", default_value="devices", choices=["devices", "motion", "arm", "vision"]),
+        DeclareLaunchArgument(
+            "stage", default_value="devices", choices=["devices", "motion", "arm", "vision", "one", "relay"]
+        ),
         OpaqueFunction(function=start_world),
     ])
