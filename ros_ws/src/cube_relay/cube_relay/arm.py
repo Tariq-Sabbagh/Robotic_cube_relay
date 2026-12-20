@@ -1,0 +1,130 @@
+"""One downward gripper approach, with position feedback between actions."""
+
+import math
+
+from .devices import angle_error
+
+
+# Link geometry of the R2025a arm. The final length reaches the finger pads.
+ARM_ORIGIN_X = 0.156
+SHOULDER_OFFSET = 0.033
+SHOULDER_HEIGHT = 0.147
+UPPER_LINK = 0.155
+LOWER_LINK = 0.135
+WRIST_TO_GRIP = 0.202
+GRIP_ABOVE_CENTER = 0.010
+OPEN = 0.0245
+CLOSED = 0.001
+
+
+def downward_pose(x, y, z, cube_heading):
+    """Convert a point relative to the robot into five joint angles."""
+    x -= ARM_ORIGIN_X
+    arm_yaw = math.atan2(y, x)
+    reach = math.hypot(x, y) - SHOULDER_OFFSET
+    height = z + WRIST_TO_GRIP - SHOULDER_HEIGHT
+    cosine = (reach**2 + height**2 - UPPER_LINK**2 - LOWER_LINK**2) / (2 * UPPER_LINK * LOWER_LINK)
+    if not -1.0 <= cosine <= 1.0:
+        raise ValueError(f"unreachable grip point {(x + ARM_ORIGIN_X, y, z)}")
+    bend = math.acos(cosine)
+    shoulder = -math.atan2(reach, height) + math.atan2(
+        LOWER_LINK * math.sin(bend),
+        UPPER_LINK + LOWER_LINK * math.cos(bend),
+    )
+    elbow = -bend
+    wrist = -math.pi - shoulder - elbow
+    # A cube has the same gripping faces after any quarter-turn.
+    finger_yaw = (arm_yaw - cube_heading + math.pi / 4) % (math.pi / 2) - math.pi / 4
+    return arm_yaw, shoulder, elbow, wrist, finger_yaw
+
+
+CARRY = downward_pose(0.35, 0.0, 0.095, 0.0)
+
+
+class Arm:
+    def __init__(self, devices):
+        self.devices = devices
+        self.joints = devices.arm
+        self.fingers = devices.finger_sensors
+        self.gripper = devices.gripper
+        for joint in self.joints:
+            joint.setVelocity(1.15)
+        self.gripper.setVelocity(0.04)
+        self.gripper.setAvailableForce(35)
+        devices.other_finger.setAvailableForce(35)
+        self.gripper.setPosition(OPEN)
+        self.moves = []
+        self.index = 0
+        self.deadline = 0.0
+        self.started = 0.0
+        self.done = False
+        self.error = None
+
+    def command_arm(self, target):
+        for joint, angle in zip(self.joints, target):
+            if not joint.getMinPosition() <= angle <= joint.getMaxPosition():
+                raise ValueError(f"{joint.getName()} target {angle:.3f} is outside its joint limits")
+        for joint, angle in zip(self.joints, target):
+            joint.setPosition(angle)
+
+    def angles_reached(self, target):
+        return all(
+            abs(sensor.getValue() - angle) < 0.014
+            for sensor, angle in zip(self.devices.arm_sensors, target)
+        )
+
+    def holding(self):
+        gap = sum(sensor.getValue() for sensor in self.fingers) / 2
+        return 0.006 < gap < 0.030
+
+    def start(self, point, pick, now, heading=0.0):
+        self.devices.stop()
+        self.index = 0
+        self.done = False
+        self.error = None
+        self.moves = []
+        x, y, z, yaw = self.devices.pose()
+        dx, dy = point[0] - x, point[1] - y
+        forward = math.cos(yaw) * dx + math.sin(yaw) * dy
+        left = -math.sin(yaw) * dx + math.cos(yaw) * dy
+        try:
+            grasp_height = point[2] - z + GRIP_ABOVE_CENTER
+            cube_heading = angle_error(heading, yaw)
+            grip = downward_pose(forward, left, grasp_height, cube_heading)
+            hover = downward_pose(forward, left, grasp_height + 0.035, cube_heading)
+            self.moves = [
+                (hover, OPEN if pick else CLOSED, "open" if pick else "hold"),
+                (grip, OPEN if pick else CLOSED, "open" if pick else "hold"),
+                (grip, CLOSED if pick else OPEN, "hold" if pick else "open"),
+                (hover, CLOSED if pick else OPEN, "hold" if pick else "open"),
+                (CARRY, CLOSED if pick else OPEN, "hold" if pick else "open"),
+            ]
+            self.command_move(now)
+        except ValueError as error:
+            self.error = str(error)
+
+    def command_move(self, now):
+        angles, gap, _ = self.moves[self.index]
+        self.command_arm(angles)
+        self.gripper.setPosition(gap)
+        self.started = now
+        self.deadline = now + 5.0
+
+    def step(self, now):
+        if self.done or self.error or not self.moves:
+            return
+        angles, _, condition = self.moves[self.index]
+        open_fingers = all(sensor.getValue() > 0.023 for sensor in self.fingers)
+        fingers_ready = self.holding() if condition == "hold" else open_fingers
+        if now > self.deadline:
+            openings = tuple(round(sensor.getValue(), 4) for sensor in self.fingers)
+            self.error = f"arm move {self.index} timed out ({condition}, finger positions {openings})"
+        elif now - self.started >= 0.7 and self.angles_reached(angles) and fingers_ready:
+            self.index += 1
+            if self.index == len(self.moves):
+                self.done = True
+            else:
+                try:
+                    self.command_move(now)
+                except ValueError as error:
+                    self.error = str(error)

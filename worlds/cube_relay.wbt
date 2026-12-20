@@ -26,6 +26,11 @@ WorldInfo {
       bounce 0
       forceDependentSlip [ 10, 0 ]
     }
+    ContactProperties {
+      material1 "relay_cube"
+      coulombFriction [ 1.3 ]
+      bounce 0
+    }
   ]
 }
 
@@ -142,16 +147,16 @@ DEF PLATFORM Solid {
       geometry DEF PLATFORM_BOX Box { size 1.50 1.50 0.12 }
     }
     DEF NEAR_HANDOFF_MARK Pose {
-      translation -0.60 0.29 0.061
+      translation -0.68 0.29 0.061
       children [
         DEF HANDOFF_MARK Shape {
           appearance PBRAppearance { baseColor 0.96 0.96 0.94 roughness 1 metalness 0 }
-          geometry Box { size 0.16 0.16 0.002 }
+          geometry Box { size 0.12 0.12 0.002 }
         }
       ]
     }
     DEF FAR_HANDOFF_MARK Pose {
-      translation 0.60 0.29 0.061
+      translation 0.68 0.29 0.061
       children [ USE HANDOFF_MARK ]
     }
   ]
@@ -162,7 +167,7 @@ DEF PLATFORM Solid {
 Group {
   children [
     DEF NEAR_DOCK Pose {
-      translation -1.14 0.29 0.001
+      translation -1.075 0.29 0.001
       children [
         DEF DOCK_RING Shape {
           appearance PBRAppearance { baseColor 0.97 0.97 0.95 roughness 1 metalness 0 }
@@ -180,7 +185,7 @@ Group {
       ]
     }
     DEF FAR_DOCK Pose {
-      translation 1.14 0.29 0.001
+      translation 1.075 0.29 0.001
       children [
         USE DOCK_RING
         Pose {
@@ -244,6 +249,7 @@ DEF PICKUP_STATIONS Group {
 DEF CUBE_YELLOW Solid {
   translation -2.49 1.68 0.025
   name "yellow cube"
+  contactMaterial "relay_cube"
   children [
     Shape {
       appearance PBRAppearance { baseColor 0.92 0.66 0.045 roughness 0.85 metalness 0 }
@@ -256,6 +262,7 @@ DEF CUBE_YELLOW Solid {
 DEF CUBE_RED Solid {
   translation -2.02 1.68 0.025
   name "red cube"
+  contactMaterial "relay_cube"
   children [
     Shape {
       appearance PBRAppearance { baseColor 0.76 0.085 0.075 roughness 0.85 metalness 0 }
@@ -268,6 +275,7 @@ DEF CUBE_RED Solid {
 DEF CUBE_GREEN Solid {
   translation -1.55 1.68 0.025
   name "green cube"
+  contactMaterial "relay_cube"
   children [
     Shape {
       appearance PBRAppearance { baseColor 0.10 0.46 0.24 roughness 0.85 metalness 0 }
@@ -280,6 +288,7 @@ DEF CUBE_GREEN Solid {
 DEF CUBE_BLUE Solid {
   translation -1.08 1.68 0.025
   name "blue cube"
+  contactMaterial "relay_cube"
   children [
     Shape {
       appearance PBRAppearance { baseColor 0.075 0.31 0.73 roughness 0.85 metalness 0 }

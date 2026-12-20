@@ -23,6 +23,7 @@ These are the settings defined in [cube_relay.wbt](worlds/cube_relay.wbt) and it
 | `WorldInfo` | `coordinateSystem`, `basicTimeStep` | `ENU`, 16 ms |
 | Wheel contacts | `material1`, `coulombFriction`, `forceDependentSlip`, `bounce` | `InteriorWheelMat` and `ExteriorWheelMat`. Both use `[0, 2, 0]`, `[10, 0]`, and `0` respectively. |
 | Wheel contacts | `frictionRotation` | Interior `(-0.785398, 0)`, exterior `(0.785398, 0)` |
+| Cube contacts | `material1`, `coulombFriction`, `bounce` | `relay_cube`, `[1.3]`, `0` |
 | `Viewpoint` | `position`, `orientation` | `(0, 0, 16)`. Straight down with `+x` right and `+y` up. Saved axis-angle is `(-0.577350269189626, 0.577350269189626, 0.577350269189626, 2.094395102393195)`. |
 | `Viewpoint` | `fieldOfView`, `description`, `followType` | `0.90` rad for perspective mode, `Top-down arena`, `None` |
 | `Viewpoint` | `near`, `far` | 0.1 m and 40 m. This clipping range keeps thin floor markings visible in the orthographic view. |
@@ -41,8 +42,8 @@ These are the settings defined in [cube_relay.wbt](worlds/cube_relay.wbt) and it
 | `NORTH_WALL`, `SOUTH_WALL` | `(0, 2.54, 0.09)`, `(0, -2.54, 0.09)` | Matching visual and collision boxes `(6, 0.08, 0.18)` |
 | `WEST_WALL`, `EAST_WALL` | `(-3.04, 0, 0.09)`, `(3.04, 0, 0.09)` | Matching visual and collision boxes `(0.08, 5.16, 0.18)` |
 | `PLATFORM` | `(0, 0, 0.06)` | `PLATFORM_BOX` size `(1.50, 1.50, 0.12)` is shared by the visible shape and collision box |
-| `NEAR_HANDOFF_MARK`, `FAR_HANDOFF_MARK` | `(-0.60, 0.29, 0.061)`, `(0.60, 0.29, 0.061)` relative to `PLATFORM` | White marks share the `(0.16, 0.16, 0.002)` box |
-| `NEAR_DOCK`, `FAR_DOCK` | `(-1.14, 0.29, 0.001)`, `(1.14, 0.29, 0.001)` | White ring radius 0.12 m and blue center radius 0.088 m. Both cylinders are 0.002 m high with 32 subdivisions. The center is 0.002 m above the dock pose. |
+| `NEAR_HANDOFF_MARK`, `FAR_HANDOFF_MARK` | `(-0.68, 0.29, 0.061)`, `(0.68, 0.29, 0.061)` relative to `PLATFORM` | White marks share the `(0.12, 0.12, 0.002)` box |
+| `NEAR_DOCK`, `FAR_DOCK` | `(-1.075, 0.29, 0.001)`, `(1.075, 0.29, 0.001)` | White ring radius 0.12 m and blue center radius 0.088 m. Both cylinders are 0.002 m high with 32 subdivisions. The center is 0.002 m above the dock pose. |
 | `PICKUP_STATIONS` | `x = -2.49, -2.02, -1.55, -1.08`, each at `y = 1.68, z = 0.001` | Four neutral marker boxes share size `(0.21, 0.21, 0.002)` |
 | `EMPTY_CROSSING_GUIDE` | Dashes are all at `z = 0.001`. See the table below for their floor positions. | Shared dash box `(0.15, 0.032, 0.002)`. Each dash can be turned around the `z` axis. |
 

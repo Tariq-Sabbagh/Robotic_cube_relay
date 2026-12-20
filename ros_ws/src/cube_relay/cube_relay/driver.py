@@ -2,10 +2,12 @@
 
 import json
 import os
+import os
 
 import rclpy
 from std_msgs.msg import String
 
+from .arm_trial import ArmTrial
 from .devices import YouBotDevices
 from .motion_trial import MotionTrial
 
@@ -21,8 +23,16 @@ class RelayDriver:
         name = self.robot.getName()
         self.node = rclpy.create_node(f"{name}_relay")
         self.report = self.node.create_publisher(String, f"/cube_relay/{name}/devices", 1)
-        self.trial = MotionTrial(self.devices) if os.getenv("CUBE_RELAY_STAGE") == "motion" else None
+        self.stage = os.getenv("CUBE_RELAY_STAGE")
+        self.trial = None
+        if self.stage == "motion":
+            self.trial = MotionTrial(self.devices)
+        elif self.stage == "arm" and name == "robot_1":
+            self.trial = ArmTrial(self.devices)
         self.trial_reported = False
+
+    def stop(self):
+        self.node.destroy_node()
 
     def step(self):
         if not self.devices.ready():
@@ -31,7 +41,7 @@ class RelayDriver:
         if self.trial:
             self.trial.step(now)
             if self.trial.result and not self.trial_reported:
-                self.node.get_logger().info(f"MOTION {self.robot.getName()} {self.trial.result}")
+                self.node.get_logger().info(f"{self.stage.upper()} {self.robot.getName()} {self.trial.result}")
                 self.trial_reported = True
         if now < self.next_report:
             return

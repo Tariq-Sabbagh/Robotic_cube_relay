@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="relay_observer">
+  <webots>
+    <plugin type="cube_relay.observer.TrialObserver"/>
+  </webots>
+</robot>

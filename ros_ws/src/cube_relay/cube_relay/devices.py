@@ -20,6 +20,7 @@ class YouBotDevices:
         self.arm = [self.device(f"arm{i}") for i in range(1, 6)]
         self.arm_sensors = [self.sensor(f"arm{i}sensor") for i in range(1, 6)]
         self.gripper = self.device("finger::left")
+        self.other_finger = self.device("finger::right")
         self.finger_sensors = [
             self.sensor("finger::leftsensor"),
             self.sensor("finger::rightsensor"),

@@ -7,7 +7,7 @@ setup(
     packages=["cube_relay"],
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/cube_relay"]),
-        ("share/cube_relay", ["package.xml", "resource/driver.urdf"]),
+        ("share/cube_relay", ["package.xml", "resource/driver.urdf", "resource/observer.urdf"]),
         ("share/cube_relay/launch", ["launch/relay.launch.py"]),
         (
             "share/cube_relay/worlds",
