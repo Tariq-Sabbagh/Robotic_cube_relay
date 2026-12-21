@@ -31,6 +31,9 @@ class Relay:
         self.color = ""
         self.zone = ""
         self.cube_position = None
+        self.unused_stations = list(CUBE_STATIONS.values())
+        self.stations_to_check = []
+        self.station_read_until = 0.0
         self.deadline = 110.0
         self.arrived_at = None
         self.route_index = 0
@@ -72,9 +75,16 @@ class Relay:
 
     def find_cube(self, point, now, next_state):
         observed = self.vision.cube_position(self.color, point)
-        if observed is not None:
-            self.cube_position = observed
-            self.go(next_state, now)
+        if observed is None:
+            return False
+        self.cube_position = observed
+        self.go(next_state, now)
+        return True
+
+    def start_pickup_search(self, now):
+        default_station = CUBE_STATIONS[self.color]
+        self.stations_to_check = sorted(self.unused_stations, key=lambda x: x != default_station)
+        self.go("look at station", now)
 
     def step(self, now):
         if self.run is not None:
@@ -106,13 +116,22 @@ class Relay:
                     return
                 self.log.info(f"BOARD {self.jobs}")
                 self.color, self.zone = self.jobs[0]
-                self.go("look at station", now)
+                self.start_pickup_search(now)
         elif self.state == "look at station":
-            x = CUBE_STATIONS[self.color]
+            x = self.stations_to_check[0]
             if self.drive([(x, STATION_Y - CAMERA_FORWARD, math.pi / 2)], now):
-                self.go("verify station cube", now, 3.0)
+                self.station_read_until = now + 1.0
+                self.go("verify station cube", now)
         elif self.state == "verify station cube":
-            self.find_cube((CUBE_STATIONS[self.color], STATION_Y, FLOOR_CUBE_Z), now, "dock at cube")
+            x = self.stations_to_check[0]
+            if self.find_cube((x, STATION_Y, FLOOR_CUBE_Z), now, "dock at cube"):
+                self.unused_stations.remove(x)
+            elif now >= self.station_read_until:
+                self.stations_to_check.pop(0)
+                if self.stations_to_check:
+                    self.go("look at station", now)
+                else:
+                    self.fail(f"could not find {self.color} at a pickup station")
         elif self.state == "dock at cube":
             x, y, _ = self.cube_position
             if self.drive([(x, y - 0.36, math.pi / 2)], now, 0.12):
@@ -177,7 +196,7 @@ class Relay:
             if self.radio.matches(self.run, self.index + 1, "ready"):
                 self.index += 1
                 self.color, self.zone = self.jobs[self.index - 1]
-                self.go("look at station", now)
+                self.start_pickup_search(now)
         elif self.state == "finish":
             if self.radio.matches(self.run, self.index, "clear"):
                 self.report("complete")

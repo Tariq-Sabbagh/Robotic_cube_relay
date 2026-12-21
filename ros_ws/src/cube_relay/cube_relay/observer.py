@@ -43,8 +43,13 @@ class TrialObserver:
 class RelayObserver:
     def init(self, webots_node, properties):
         self.robot = webots_node.robot
-        self.cubes = {color: self.robot.getFromDef(f"CUBE_{color.upper()}") for color in CUBE_COLORS}
-        color_keys = {self.color_rgb(node): color for color, node in self.cubes.items()}
+        # The zones keep their colors even when the cubes are repainted.
+        color_keys = {
+            self.color_rgb(self.robot.getFromDef(f"ZONE_{color.upper()}"), 1): color
+            for color in CUBE_COLORS
+        }
+        cube_nodes = [self.robot.getFromDef(f"CUBE_{color.upper()}") for color in CUBE_COLORS]
+        self.cubes = {color_keys[self.color_rgb(node)]: node for node in cube_nodes}
         tiles = [
             color_keys[self.color_rgb(self.robot.getFromDef(f"TILE_{index:02}"))]
             for index in range(1, 9)
@@ -76,8 +81,8 @@ class RelayObserver:
         self.node.destroy_node()
 
     @staticmethod
-    def color_rgb(node):
-        shape = node.getField("children").getMFNode(0)
+    def color_rgb(node, shape_index=0):
+        shape = node.getField("children").getMFNode(shape_index)
         appearance = shape.getField("appearance").getSFNode()
         return tuple(appearance.getField("baseColor").getSFColor())
 

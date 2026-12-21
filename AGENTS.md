@@ -32,7 +32,8 @@ The team reports that the TA allows AI assistance as long as students fully unde
 - Local inspection found Ubuntu 24.04, system Python 3.12, Webots R2025a, and an installed Jazzy directory at `/opt/ros/jazzy`.
 - The arena uses two stock R2025a single-arm youBots and a centered 1.50 m square platform. The lower-left tile board remains editable in Webots. [Arena fields and tile editing](PHASE_3.md)
 - The default ROS launch runs the four-cube relay. The regression stages cover the device bindings, docking, grasp and release, color sensing, and one-cube handoff. [Run and test commands](README.md)
-- **Phase 9 is verified.** Three original-board runs and the two valid board variations passed. The unreadable tile produced the expected fault on both robots. The unit and Webots regression checks passed on the final build. [Test results](CHECKPOINTS.md)
+- **Phase 9 is verified.** Three original-board runs and the two valid board variations passed. The unreadable tile produced the expected fault on both robots. The unit and Webots regression checks passed on the Phase 9 build. [Test results](CHECKPOINTS.md)
+- **Color variations are verified.** A fully changed board and a different board with all four cube colors swapped both completed. Robot 1 tries the default pickup station first and checks the other unused stations with its camera if needed. Duplicate pickup tiles and a missing cube color stopped both robots. The teal arrow is a visual guide for the empty crossing. [Color test results](CHECKPOINTS.md#additional-color-trials) · [Arena guide](PHASE_3.md)
 
 ## Continue from the current evidence
 

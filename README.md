@@ -6,6 +6,8 @@ This Webots and ROS 2 project covers the Damascus University fifth-year AI robot
 
 Each robot carries one cube in its gripper and uses the marked pads on the raised platform for handoffs. The controllers use simulated GPS and inertial readings to navigate, a downward-facing camera to read colors and locate cubes, and joint and finger feedback to grasp them. The two ROS status topics carry the run ID, job index, cube color, and current handoff phase. [Arena fields and tile editing](PHASE_3.md) · [Robot state machines](STATE_MACHINE.md)
 
+The teal arrow illustrates Robot 1’s empty route around the platform after handing off a cube. Robot 1 drives through the same corridor in reverse between jobs. The arrow is for viewers. Robot 1 navigates using waypoints and sensor feedback.
+
 ## Run the current build
 
 Run these commands from the project directory with ROS 2 Jazzy and Webots R2025a installed.
@@ -32,7 +34,9 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 tests/check_webots.py relay
 ```
 
-The relay check runs three copies of the original board, a reordered board, a board assigning all four cubes to the same zone, and a board with an unreadable tile. For repeated destination colors, the robots use distinct drop positions inside the selected zone. The test observer tracks the pickups, both handoff pads, the final drop positions, empty crossings, and both ROS topics. The unreadable board must stop the relay and report a fault on both robots.
+The relay check runs three copies of the original board by default, a reordered board, a board assigning all four cubes to the same zone, a board with an unreadable tile, and the color variations below. For repeated destination colors, the robots use distinct drop positions inside the selected zone. The test observer tracks the pickups, both handoff pads, the final drop positions, empty crossings, and both ROS topics.
+
+Run `python3 tests/check_webots.py colors` for the color variations alone. One run changes all eight tiles. Another changes the board and swaps the four colors among the cubes at their marked stations. The check also expects both robots to stop for a duplicate pickup tile or a missing requested cube color. The script edits temporary copies of the world. [Expected deliveries and results](CHECKPOINTS.md)
 
 Use `stage:=devices` to inspect device bindings. Echo `/cube_relay/robot_1/devices` and `/cube_relay/robot_2/devices` to check that each reports four wheel readings, five arm readings, and two finger readings.
 

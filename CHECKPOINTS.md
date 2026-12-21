@@ -12,6 +12,22 @@ A checked box means the listed behavior passed. Use the commit description or th
 - [x] Phase 7. Implement both state sequences and verify their guards. Five unit tests passed, including stale and malformed messages, a loaded crossing request, and peer timeout. Both controllers completed the one-cube state sequence in Webots.
 - [x] Phase 8. Transfer one cube across the platform using ROS status messages in both directions. A test observer saw the cube settle on each platform mark and in the blue zone, recorded one empty crossing, and received the expected messages on both topics.
 - [x] Phase 9. Verify the full four-cube relay and fault handling. The independent Webots observer passed three original-board runs, the reordered board, and a board assigning all four cubes to blue. It confirmed both handoff pads, all four placements, seven empty divider crossings per run, and both ROS status topics. With an unreadable first tile, Robot 1 stopped and Robot 2 stopped after receiving its fault.
+- [x] Color variations. Verify a fully changed board, a changed board with all four cubes recolored, and the two invalid color setups below.
 - [ ] Optional bonus. Transport and receive two cubes together.
 
-The final build also passed all five controller unit tests and the motion, grasp, vision, and single-cube Webots regression checks. Build and source the workspace as described in the [README](README.md), then run `python3 tests/check_webots.py relay` from the project root to reproduce the Phase 9 scenarios.
+The Phase 9 build also passed all five controller unit tests and the motion, grasp, vision, and single-cube Webots regression checks. Build and source the workspace as described in the [README](README.md), then run `python3 tests/check_webots.py relay` from the project root to reproduce the relay scenarios.
+
+## Additional color trials
+
+`python3 tests/check_webots.py colors` runs the following Webots and ROS 2 trials in temporary worlds. The color pairs below list the observed deliveries in order.
+
+| Trial | Verified result |
+| --- | --- |
+| Change every board tile | Blue → yellow, red → blue, yellow → red, green → green |
+| Recolor all four cubes at their stations and change the board | Red → red, blue → yellow, green → green, yellow → blue |
+| Repeat yellow among the first four tiles | Robot 1 rejected the board before pickup, and Robot 2 stopped after receiving its fault. |
+| Paint the requested yellow cube gray | Robot 1 checked the available stations, stopped when yellow was missing, and sent a fault to Robot 2. |
+
+In each valid trial, the independent observer verified pickup order, use of both handoff pads, final positions, seven empty crossings, and messages on both ROS topics.
+
+On the updated controller, all five unit tests and the `motion`, `arm`, `vision`, and `one` Webots checks passed. The `relay --repeat 1` run passed the original game board, the reordered board, the shared blue destination, and both new valid layouts. It also produced the expected faults for an unreadable tile, a duplicate pickup tile, and a missing cube color.

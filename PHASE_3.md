@@ -1,6 +1,6 @@
 # Phase 3 arena review
 
-The [Webots world](worlds/cube_relay.wbt) follows your sketch. The left half contains the pickup stations, Robot 1, and the editable tile board. The right half contains the four destination zones. Robot 2 starts on the centered platform. The blue dots on the floor mark Robot 1’s near and far docking positions. The two small white marks on top of the platform show proposed handoff sites. The teal markings show the empty crossing route around the south side. All markings are visual guides. One continuous floor provides the collision surface.
+The [Webots world](worlds/cube_relay.wbt) follows your sketch. The left half contains the pickup stations, Robot 1, and the editable tile board. The right half contains the four destination zones. Robot 2 starts on the centered platform. The blue dots on the floor mark Robot 1’s near and far docking positions. The two small white marks on top of the platform show the handoff sites. The teal dashed arrow follows the “Empty crossing” shown in your sketch and points in the direction of Robot 1’s outward crossing after the handoff. Robot 1 also uses the same corridor in reverse when returning empty. The arrow is a visual guide for the demo. The controller uses fixed waypoints with GPS and heading feedback. One continuous floor provides the collision surface. [Crossing waypoints](ros_ws/src/cube_relay/cube_relay/arena.py)
 
 ## What to do in Webots
 
@@ -9,6 +9,8 @@ The [Webots world](worlds/cube_relay.wbt) follows your sketch. The left half con
 3. **Prove the tiles can change independently.** In the Scene Tree, expand `TILE_BOARD`, then `TILE_01` and `TILE_02`. Open each tile’s `Shape → appearance → baseColor` and swap their RGB values. Only those two tiles should change. Read west to east, in increasing `x`. After the swap, the first two jobs should be **green → blue** and **yellow → green**. Restore the colors when finished, or save the edited board as a separate review scene.
 4. **Inspect the two handoff sites from a side view.** The blue floor dots are base stops, and the white platform marks are candidate cube locations. Check that the floor is below the platform, Robot 2’s wheels start above the platform surface, and the marks leave room near the platform edge. Arm reach and the instructor’s accepted handoff method will determine the final locations.
 5. **Capture a top-down review image.** Include both halves, the platform, both docks, the tiles, and the destinations. Note each change you want to make to the geometry before reviewing the world together.
+
+To try more changes, edit the eight tiles’ `baseColor` fields in a copy of the world before launching the relay. Tiles 1–4 must contain each of the four pickup colors once. Tiles 5–8 can use any of the four destination colors, including repeats. To change the cube colors at the pickup stations, swap their `Shape → appearance → baseColor` values while keeping one cube of each color. The RGB values are listed below. [Automated color trials](README.md#reproduce-the-tests)
 
 ## World variable reference
 

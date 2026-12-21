@@ -12,6 +12,16 @@ import time
 
 
 WORLD = Path(__file__).resolve().parents[1] / "worlds/cube_relay.wbt"
+RELAY_PASSES = [
+    "RELAY robot_1 PASS 4 cube(s)", "RELAY robot_2 PASS 4 cube(s)",
+    "RELAY_OBSERVER PASS 4 cube(s), 7 empty crossing(s), both ROS topics",
+]
+PALETTE = {
+    "yellow": "0.92 0.66 0.045",
+    "red": "0.76 0.085 0.075",
+    "green": "0.10 0.46 0.24",
+    "blue": "0.075 0.31 0.73",
+}
 
 
 def reorder_tiles(source):
@@ -21,6 +31,62 @@ def reorder_tiles(source):
         raise ValueError("could not locate the first two editable tiles")
     reordered = iter(reversed(colors))
     return re.sub(pattern, lambda match: match.group(1) + next(reordered) + match.group(3), source)
+
+
+def paint(source, node, rgb):
+    pattern = rf"(DEF {node} (?:Pose|Solid) \{{[^}}]*?baseColor )([\d. ]+?)( roughness)"
+    updated, count = re.subn(pattern, lambda match: match.group(1) + rgb + match.group(3), source)
+    if count != 1:
+        raise ValueError(f"expected one editable color field for {node}, found {count}")
+    return updated
+
+
+def paint_board(source, pickups, destinations):
+    for index, color in enumerate(pickups + destinations, 1):
+        source = paint(source, f"TILE_{index:02}", PALETTE[color])
+    return source
+
+
+def check_color_variations():
+    source = WORLD.read_text()
+    # Change only the visible color of each cube. Its DEF name and station stay fixed.
+    recolored = source
+    for original, color in zip(PALETTE, ("blue", "green", "yellow", "red")):
+        recolored = paint(recolored, f"CUBE_{original.upper()}", PALETTE[color])
+    cases = (
+        (
+            "All eight tiles changed", source,
+            ("blue", "red", "yellow", "green"), ("yellow", "blue", "red", "green"),
+        ),
+        (
+            "All four cubes recolored and board changed", recolored,
+            ("red", "blue", "green", "yellow"), ("red", "yellow", "green", "blue"),
+        ),
+    )
+    with tempfile.TemporaryDirectory(prefix="cube-relay-colors-") as directory:
+        world = Path(directory) / "variant.wbt"
+        for label, scene, pickups, destinations in cases:
+            print(label, flush=True)
+            world.write_text(paint_board(scene, pickups, destinations))
+            deliveries = [
+                f"DELIVERED {index} {cube} -> {zone}"
+                for index, (cube, zone) in enumerate(zip(pickups, destinations), 1)
+            ]
+            run_stage("relay", [*RELAY_PASSES, *deliveries], world, observe=True)
+
+        print("Duplicate pickup color on the board", flush=True)
+        world.write_text(paint(source, "TILE_02", PALETTE["yellow"]))
+        run_stage("relay", [
+            "RELAY robot_1 FAIL read: expected each pickup color once",
+            "RELAY robot_2 FAIL wait for offer: peer reported a fault",
+        ], world, expect_fault=True)
+
+        print("Requested cube color missing from the stations", flush=True)
+        world.write_text(paint(source, "CUBE_YELLOW", "0.35 0.35 0.35"))
+        run_stage("relay", [
+            "RELAY robot_1 FAIL verify station cube: could not find yellow at a pickup station",
+            "RELAY robot_2 FAIL wait for offer: peer reported a fault",
+        ], world, expect_fault=True)
 
 
 def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
@@ -71,7 +137,7 @@ def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["motion", "arm", "vision", "one", "relay"])
+    parser.add_argument("stage", choices=["motion", "arm", "vision", "one", "relay", "colors"])
     parser.add_argument("--repeat", type=int, default=3, help="number of full original-board runs")
     args = parser.parse_args()
     stage = args.stage
@@ -90,20 +156,18 @@ def main():
             "ONE robot_1 PASS", "ONE robot_2 PASS",
             "RELAY_OBSERVER PASS 1 cube(s), 1 empty crossing(s), both ROS topics",
         ], observe=True)
+    elif stage == "colors":
+        check_color_variations()
     elif stage == "relay":
-        expected = [
-            "RELAY robot_1 PASS 4 cube(s)", "RELAY robot_2 PASS 4 cube(s)",
-            "RELAY_OBSERVER PASS 4 cube(s), 7 empty crossing(s), both ROS topics",
-        ]
         for run in range(args.repeat):
             print(f"Original board, run {run + 1}/{args.repeat}", flush=True)
-            run_stage(stage, expected, observe=True)
+            run_stage(stage, RELAY_PASSES, observe=True)
         with tempfile.TemporaryDirectory(prefix="cube-relay-board-") as directory:
             print("Reordered board", flush=True)
             reordered = Path(directory) / "reordered.wbt"
             source = WORLD.read_text()
             reordered.write_text(reorder_tiles(source))
-            run_stage(stage, [*expected, "DELIVERED 1 green -> blue"], reordered, observe=True)
+            run_stage(stage, [*RELAY_PASSES, "DELIVERED 1 green -> blue"], reordered, observe=True)
 
             print("Four cubes assigned to the same zone", flush=True)
             shared = Path(directory) / "shared-zone.wbt"
@@ -111,7 +175,7 @@ def main():
                 r"(DEF TILE_0[5-8] Pose \{[^}]*?baseColor )([\d. ]+?)( roughness)",
                 r"\g<1>0.075 0.31 0.73\3", source,
             ))
-            run_stage(stage, [*expected, "DELIVERED 4 blue -> blue"], shared, observe=True)
+            run_stage(stage, [*RELAY_PASSES, "DELIVERED 4 blue -> blue"], shared, observe=True)
 
             print("Unreadable tile", flush=True)
             unreadable = Path(directory) / "unreadable.wbt"
@@ -123,6 +187,7 @@ def main():
                 "RELAY robot_1 FAIL read: could not read tile 1",
                 "RELAY robot_2 FAIL wait for offer: peer reported a fault",
             ], unreadable, expect_fault=True)
+        check_color_variations()
 
 
 if __name__ == "__main__":
