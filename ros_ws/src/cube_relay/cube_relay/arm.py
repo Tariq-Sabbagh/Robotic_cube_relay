@@ -55,6 +55,7 @@ class Arm:
         devices.other_finger.setAvailableForce(35)
         self.gripper.setPosition(OPEN)
         self.grasp_commanded = False
+        self.level = False
         self.moves = []
         self.index = 0
         self.deadline = 0.0
@@ -62,11 +63,15 @@ class Arm:
         self.done = False
         self.error = None
 
-    def command_arm(self, target):
+    def command_arm(self, target, synchronized=False):
         for joint, angle in zip(self.joints, target):
             if not joint.getMinPosition() <= angle <= joint.getMaxPosition():
                 raise ValueError(f"{joint.getName()} target {angle:.3f} is outside its joint limits")
-        for joint, angle in zip(self.joints, target):
+        distances = [abs(angle - sensor.getValue()) for angle, sensor in zip(target, self.devices.arm_sensors)]
+        longest = max(max(distances), 0.001)
+        for joint, angle, distance in zip(self.joints, target, distances):
+            # Keep the loaded tray closer to level by making the joints arrive together.
+            joint.setVelocity(max(0.08, 1.15 * distance / longest) if synchronized else 1.15)
             joint.setPosition(angle)
 
     def angles_reached(self, target):
@@ -85,12 +90,13 @@ class Arm:
         gap = sum(sensor.getValue() for sensor in self.fingers) / 2
         return self.grasp_commanded and 0.006 < gap < 0.030
 
-    def start(self, point, pick, now, heading=0.0):
+    def start(self, point, pick, now, heading=0.0, level=False):
         self.devices.stop()
         self.index = 0
         self.done = False
         self.error = None
         self.moves = []
+        self.level = level
         x, y, z, yaw = self.devices.pose()
         dx, dy = point[0] - x, point[1] - y
         forward = math.cos(yaw) * dx + math.sin(yaw) * dy
@@ -113,7 +119,7 @@ class Arm:
 
     def command_move(self, now):
         angles, gap, _ = self.moves[self.index]
-        self.command_arm(angles)
+        self.command_arm(angles, synchronized=self.level and self.grasp_commanded and gap == CLOSED)
         self.gripper.setPosition(gap)
         self.grasp_commanded = gap == CLOSED
         self.started = now

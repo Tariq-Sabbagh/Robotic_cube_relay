@@ -23,6 +23,8 @@ ros2 launch cube_relay relay.launch.py
 
 The default launch runs all four jobs. In another Jazzy terminal, echo `/cube_relay/robot1/status` and `/cube_relay/robot2/status` to follow the handoffs. When both controllers report `RELAY robot_1 PASS` and `RELAY robot_2 PASS`, the sequence is finished. Stop the launch with Ctrl+C. Close and relaunch Webots for a fresh run with both controllers and the scene reset together. After editing tiles, rebuild to refresh the installed world or pass the edited file as `world:=/absolute/path/to/edited.wbt`. [ROS setup](ROS_SETUP.md) · [Verification record](CHECKPOINTS.md)
 
+Run `ros2 launch cube_relay relay.launch.py stage:=bonus observe:=true` for the two-cube challenge. The first two cubes travel together on a removable carrier from the west floor, across the platform, and back into Robot 1’s gripper on the far side. The remaining two cubes use the regular relay. [Complete project guide](PROJECT_GUIDE.md)
+
 ## Reproduce the tests
 
 Run these commands from the project directory after building the package.
@@ -37,6 +39,8 @@ python3 tests/check_webots.py relay
 The relay check runs three copies of the original board by default, a reordered board, a board assigning all four cubes to the same zone, a board with an unreadable tile, and the color variations below. For repeated destination colors, the robots use distinct drop positions inside the selected zone. The test observer tracks the pickups, both handoff pads, the final drop positions, empty crossings, and both ROS topics.
 
 Run `python3 tests/check_webots.py colors` for the color variations alone. One run changes all eight tiles. Another changes the board and swaps the four colors among the cubes at their marked stations. The check also expects both robots to stop for a duplicate pickup tile or a missing requested cube color. The script edits temporary copies of the world. [Expected deliveries and results](CHECKPOINTS.md)
+
+Run `python3 tests/check_webots.py bonus` to check paired transport on the original and a changed board. The observer follows both cubes on the carrier through both handoffs and checks all four deliveries and five empty crossings.
 
 Use `stage:=devices` to inspect device bindings. Echo `/cube_relay/robot_1/devices` and `/cube_relay/robot_2/devices` to check that each reports four wheel readings, five arm readings, and two finger readings.
 
@@ -89,7 +93,7 @@ The roadmap uses this positional mapping. Confirm the grading table’s wording 
 | At least one two-cube transfer and joint receipt | 2 compensatory | A continuous clip showing the consecutive cubes traveling together and being received together |
 | Robot-to-robot ROS communication | 3 compensatory | Topic, service, or action evidence tied to real coordination. The plan uses status topics. |
 
-The rubric totals **15 base points + 5 compensatory points**. Use ROS coordination in the baseline project. Attempt the two-cube challenge once the single-cube relay is repeatable.
+The rubric totals **15 base points + 5 compensatory points**. The default run uses ROS coordination. The separate bonus run demonstrates the two-cube challenge. [Verification record](CHECKPOINTS.md)
 
 ## Coursework and submission
 
@@ -110,5 +114,6 @@ The rubric totals **15 base points + 5 compensatory points**. Use ROS coordinati
 | [ROS_SETUP.md](ROS_SETUP.md) | TA guide analysis, manual Jazzy commands, and Phase 2 review checks |
 | [PHASE_3.md](PHASE_3.md) | Arena dimensions, how to edit the board, and the review checklist |
 | [CHECKPOINTS.md](CHECKPOINTS.md) | Tested milestones and measured outcomes |
+| [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | Full workflow, file and function reference, setup, and troubleshooting |
 
 The arena lives in `worlds/`. The Python ROS package lives in `ros_ws/src/cube_relay/`.

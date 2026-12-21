@@ -20,12 +20,15 @@ def start_world(context):
     mode = LaunchConfiguration("mode").perform(context)
     stage = LaunchConfiguration("stage").perform(context)
     observe = stage == "arm" or (
-        stage in ("one", "relay") and LaunchConfiguration("observe").perform(context) == "true"
+        stage in ("one", "relay", "bonus") and LaunchConfiguration("observe").perform(context) == "true"
     )
-    if observe:
+    if observe or stage == "bonus":
         with tempfile.NamedTemporaryFile(mode="w", suffix=".wbt", delete=False) as fixture:
             fixture.write(Path(world).read_text())
-            fixture.write('\nRobot { name "relay_observer" supervisor TRUE controller "<extern>" }\n')
+            if stage == "bonus":
+                fixture.write("\n" + Path(share, "worlds/pair_tray.wbt.inc").read_text())
+            if observe:
+                fixture.write('\nRobot { name "relay_observer" supervisor TRUE controller "<extern>" }\n')
             world = fixture.name
         atexit.register(Path(world).unlink, missing_ok=True)
     webots = WebotsLauncher(world=world, gui=LaunchConfiguration("gui"), mode=mode, port=port)
@@ -63,7 +66,7 @@ def generate_launch_description():
         DeclareLaunchArgument("port", default_value="1234"),
         DeclareLaunchArgument("observe", default_value="false", choices=["false", "true"]),
         DeclareLaunchArgument(
-            "stage", default_value="relay", choices=["devices", "motion", "arm", "vision", "one", "relay"]
+            "stage", default_value="relay", choices=["devices", "motion", "arm", "vision", "one", "relay", "bonus"]
         ),
         OpaqueFunction(function=start_world),
     ])

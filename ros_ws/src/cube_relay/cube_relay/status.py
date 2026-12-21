@@ -11,6 +11,7 @@ from .arena import CUBE_COLORS
 PHASES = {
     "start", "ready", "offered", "accepted", "far_dock",
     "presented", "received", "clear", "complete", "fault",
+    "pair_offered", "pair_accepted", "pair_far_dock", "pair_presented", "pair_received",
 }
 
 

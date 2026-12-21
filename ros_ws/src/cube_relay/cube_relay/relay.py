@@ -35,6 +35,7 @@ class Relay:
         self.stations_to_check = []
         self.station_read_until = 0.0
         self.deadline = 110.0
+        self.offer_timeout = 150.0
         self.arrived_at = None
         self.route_index = 0
         self.result = None
@@ -86,6 +87,9 @@ class Relay:
         self.stations_to_check = sorted(self.unused_stations, key=lambda x: x != default_station)
         self.go("look at station", now)
 
+    def station_route(self, x):
+        return [(x, STATION_Y - CAMERA_FORWARD, math.pi / 2)]
+
     def step(self, now):
         if self.run is not None:
             self.radio.send(self.run, *self.outgoing, now)
@@ -119,7 +123,7 @@ class Relay:
                 self.start_pickup_search(now)
         elif self.state == "look at station":
             x = self.stations_to_check[0]
-            if self.drive([(x, STATION_Y - CAMERA_FORWARD, math.pi / 2)], now):
+            if self.drive(self.station_route(x), now):
                 self.station_read_until = now + 1.0
                 self.go("verify station cube", now)
         elif self.state == "verify station cube":
@@ -212,7 +216,7 @@ class Relay:
         elif self.state == "near observation dock":
             if self.drive([(0, 0.10, math.pi), NEAR_LOOK], now, 0.12):
                 self.report("ready", "")
-                self.go("wait for offer", now, 150.0)
+                self.go("wait for offer", now, self.offer_timeout)
         elif self.state == "wait for offer":
             if self.radio.matches(self.run, self.index, "offered"):
                 self.color = self.radio.latest["color"]
@@ -253,7 +257,7 @@ class Relay:
                 if self.drive([(0, 0.10, math.pi), NEAR_LOOK], now, 0.12):
                     self.index += 1
                     self.report("ready", "")
-                    self.go("wait for offer", now, 150.0)
+                    self.go("wait for offer", now, self.offer_timeout)
         elif self.state == "wait for completion":
             if self.radio.matches(self.run, self.index, "complete", self.color):
                 self.pass_run()

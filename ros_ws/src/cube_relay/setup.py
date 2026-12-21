@@ -13,7 +13,7 @@ setup(
         ("share/cube_relay/launch", ["launch/relay.launch.py"]),
         (
             "share/cube_relay/worlds",
-            ["../../../worlds/cube_relay.wbt", "../../../worlds/.cube_relay.wbproj"],
+            ["../../../worlds/cube_relay.wbt", "../../../worlds/.cube_relay.wbproj", "../../../worlds/pair_tray.wbt.inc"],
         ),
     ],
 )

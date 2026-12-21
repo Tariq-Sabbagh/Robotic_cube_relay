@@ -2,12 +2,12 @@
 
 import json
 import os
-import os
 
 import rclpy
 from std_msgs.msg import String
 
 from .arm_trial import ArmTrial
+from .bonus import BonusRelay
 from .devices import YouBotDevices
 from .motion_trial import MotionTrial
 from .relay import Relay
@@ -36,6 +36,8 @@ class RelayDriver:
         elif self.stage in ("one", "relay"):
             role = 1 if name == "robot_1" else 2
             self.trial = Relay(self.devices, self.node, role, 1 if self.stage == "one" else 4)
+        elif self.stage == "bonus":
+            self.trial = BonusRelay(self.devices, self.node, 1 if name == "robot_1" else 2)
         self.trial_reported = False
 
     def stop(self):
@@ -46,7 +48,7 @@ class RelayDriver:
             return
         now = self.robot.getTime()
         if self.trial:
-            if self.stage in ("one", "relay"):
+            if self.stage in ("one", "relay", "bonus"):
                 rclpy.spin_once(self.node, timeout_sec=0)
             self.trial.step(now)
             if self.trial.result and not self.trial_reported:

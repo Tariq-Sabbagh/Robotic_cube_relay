@@ -89,6 +89,23 @@ def check_color_variations():
         ], world, expect_fault=True)
 
 
+def check_bonus():
+    expected = [
+        "BONUS robot_1 PASS 4 cube(s)", "BONUS robot_2 PASS 4 cube(s)",
+        "RELAY_OBSERVER PASS 4 cube(s), 5 empty crossing(s), both ROS topics, pair carried and received together",
+    ]
+    print("Bonus with original board", flush=True)
+    run_stage("bonus", [*expected, "DELIVERED 1 yellow -> blue", "DELIVERED 2 green -> green"], observe=True)
+
+    print("Bonus with changed pickup and destination order", flush=True)
+    with tempfile.TemporaryDirectory(prefix="cube-relay-bonus-") as directory:
+        world = Path(directory) / "bonus-board.wbt"
+        world.write_text(paint_board(
+            WORLD.read_text(), ("blue", "red", "yellow", "green"), ("red", "blue", "yellow", "green")
+        ))
+        run_stage("bonus", [*expected, "DELIVERED 1 blue -> red", "DELIVERED 2 red -> blue"], world, observe=True)
+
+
 def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -118,7 +135,7 @@ def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
                                 print(line)
                         return
                     if re.search(r"Traceback|\[ERROR\]", log) or (
-                        not expect_fault and re.search(r"(?:ARM|VISION|MOTION|ONE|RELAY).*\bFAIL\b", log)
+                        not expect_fault and re.search(r"(?:ARM|VISION|MOTION|ONE|RELAY|BONUS).*\bFAIL\b", log)
                     ):
                         break
                     if process.poll() is not None:
@@ -137,7 +154,7 @@ def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["motion", "arm", "vision", "one", "relay", "colors"])
+    parser.add_argument("stage", choices=["motion", "arm", "vision", "one", "relay", "colors", "bonus"])
     parser.add_argument("--repeat", type=int, default=3, help="number of full original-board runs")
     args = parser.parse_args()
     stage = args.stage
@@ -158,6 +175,8 @@ def main():
         ], observe=True)
     elif stage == "colors":
         check_color_variations()
+    elif stage == "bonus":
+        check_bonus()
     elif stage == "relay":
         for run in range(args.repeat):
             print(f"Original board, run {run + 1}/{args.repeat}", flush=True)

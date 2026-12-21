@@ -2,6 +2,10 @@
 
 One cube is active per run cycle. Robot 1 owns the job list and its index. Robot 2 moves the same cube across the platform and reports custody and clearance. The proposed single-arm youBots hold the active cube in the gripper during loaded travel and have no tray-loading step. Before Robot 1 crosses, confirm its gripper is empty and Robot 2 has accepted the cube. Keep one local state variable per robot and use the state tables to implement ordinary conditional branches in the student controllers. [Phase 1 feasibility](ARCHITECTURE.md#phase-1-youbot-feasibility)
 
+In `stage:=bonus`, the two-cube carrier replaces the first two individual crossings. Robot 1 loads and checks the pockets, lifts the carrier by its handle, and offers it on the near pad. Robot 2 waits until the area is clear, lifts the carrier, and reports acceptance. Robot 1 crosses empty, receives the loaded carrier after Robot 2 clears the far pad, and parks it on the east floor. It retrieves and delivers the two cubes from the parked carrier in board order. Both robots return to the regular state sequence at job 3.
+
+The pair uses the regular status fields with `index=2`, an empty `color`, and `pair_offered`, `pair_accepted`, `pair_far_dock`, `pair_presented`, or `pair_received`. Robot 2 has a bounded 240-second simulated wait for an offer in bonus mode, allowing time for both loading moves and for both first-pair deliveries before the next offer. [Walkthrough and run commands](PROJECT_GUIDE.md)
+
 The implemented baseline uses marked near and far pads on the platform, pending course confirmation. A direct transfer would add the grip-and-release checks described below. Near and far refer to the starting half and destination half respectively.
 
 ## Robot 1

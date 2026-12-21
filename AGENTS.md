@@ -20,7 +20,7 @@ The team reports that the TA allows AI assistance as long as students fully unde
 ## System invariants
 
 - Robot 1 owns the eight readings, the four indexed cube-to-zone pairs, and the current index. The assignment example maps yellow to blue, green to green, red to yellow, and blue to red.
-- Robot 2 starts on the raised platform and relays the active cube from the near side to the far side. Robot 1 has an empty gripper and an empty rear plate at the crossing. It receives the cube back before placing it in Half 2. Only a verified final placement completes an index. The baseline is one gripper-held cube per cycle. Carrying and receiving two together is an optional +2 challenge.
+- Robot 2 starts on the raised platform and relays the active cargo from the near side to the far side. Robot 1 has an empty gripper and an empty rear plate at each divider crossing. The baseline is one gripper-held cube per cycle. The separate bonus run relays the first two cubes together on a removable carrier.
 - Keep the team’s simple methods, explicit device names, and `if/elif` task states. Keep feedback checks bounded and advance the controllers once per simulator tick. Only the task phase that owns an action should command the corresponding actuator.
 - Use the proposed ROS status topics for coordination. Accept the expected state for the active run and cube, and check the physical evidence before advancing. Reset both robots and the scene together if custody or the peer’s progress becomes uncertain.
 - The project requires Webots, ROS, and Python. The recorded baseline candidate is Webots R2025a, ROS 2 Jazzy, and the matching Webots ROS driver. Keep the student’s actual version and model decisions with the evidence from their own trials.
@@ -34,9 +34,10 @@ The team reports that the TA allows AI assistance as long as students fully unde
 - The default ROS launch runs the four-cube relay. The regression stages cover the device bindings, docking, grasp and release, color sensing, and one-cube handoff. [Run and test commands](README.md)
 - **Phase 9 is verified.** Three original-board runs and the two valid board variations passed. The unreadable tile produced the expected fault on both robots. The unit and Webots regression checks passed on the Phase 9 build. [Test results](CHECKPOINTS.md)
 - **Color variations are verified.** A fully changed board and a different board with all four cube colors swapped both completed. Robot 1 tries the default pickup station first and checks the other unused stations with its camera if needed. Duplicate pickup tiles and a missing cube color stopped both robots. The teal arrow is a visual guide for the empty crossing. [Color test results](CHECKPOINTS.md#additional-color-trials) · [Arena guide](PHASE_3.md)
+- **The two-cube bonus is verified in Webots.** `stage:=bonus` loads the first two board jobs onto a removable carrier and transports and receives it as one load. The original and changed boards passed the observer and both controllers. [Bonus test results](CHECKPOINTS.md#two-cube-bonus-trials) · [Complete project guide](PROJECT_GUIDE.md)
 
 ## Continue from the current evidence
 
 1. The four-cube baseline uses marked platform pads, simulated GPS and inertial readings for docking, and camera readings for cube and tile color. Course confirmation for the handoff method and sensing remains open. [Open decisions](RISKS.md)
 2. After changing the scene or controllers, rerun the affected regression stages and the relay check. Record results before updating the checkboxes. [Test commands](README.md#reproduce-the-tests)
-3. The optional +2 challenge remains open. It requires an observed handoff and receipt of two consecutive cubes together. [Assignment checklist](README.md#assignment-checklist)
+3. For a bonus demonstration, launch `stage:=bonus observe:=true` and show the loaded carrier at both handoffs. Check course approval of using the carrier and the platform pads. [Assignment checklist](README.md#assignment-checklist)
