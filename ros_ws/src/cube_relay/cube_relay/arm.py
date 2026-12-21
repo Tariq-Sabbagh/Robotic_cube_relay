@@ -75,6 +75,12 @@ class Arm:
             for sensor, angle in zip(self.devices.arm_sensors, target)
         )
 
+    def stop(self):
+        # Freeze the joints without opening the gripper.
+        for joint, sensor in zip(self.joints, self.devices.arm_sensors):
+            position = max(joint.getMinPosition(), min(joint.getMaxPosition(), sensor.getValue()))
+            joint.setPosition(position)
+
     def holding(self):
         gap = sum(sensor.getValue() for sensor in self.fingers) / 2
         return self.grasp_commanded and 0.006 < gap < 0.030

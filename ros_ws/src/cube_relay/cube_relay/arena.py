@@ -22,6 +22,7 @@ ZONE_CENTERS = {
     "green": (1.79, 1.13),
     "blue": (2.41, 1.13),
 }
+ZONE_SLOT_X = (0.0, -0.095, 0.100, -0.177)
 NEAR_LOOK = (NEAR_PAD[0] + CAMERA_FORWARD, NEAR_PAD[1], math.pi)
 FAR_LOOK = (FAR_PAD[0] + CAMERA_FORWARD, FAR_PAD[1], math.pi)
 RELAY_NEAR = (-0.32, NEAR_PAD[1], math.pi)
@@ -30,8 +31,16 @@ WEST_CROSSING = (-1.32, -1.54, 0.0)
 EAST_CROSSING = (1.32, -1.54, math.pi)
 
 
-def placement_route(color):
-    x, y = ZONE_CENTERS[color]
+def destination_point(jobs, index):
+    """Give repeated destination colors separate spots inside the same zone."""
+    zone = jobs[index - 1][1]
+    occurrence = sum(previous_zone == zone for _, previous_zone in jobs[:index - 1])
+    x, y = ZONE_CENTERS[zone]
+    return x + ZONE_SLOT_X[occurrence], y, FLOOR_CUBE_Z
+
+
+def placement_route(point):
+    x, y, _ = point
     if y > 1.5:
         return [(1.34, 0.66, -math.pi / 2), (1.34, 2.11, -math.pi / 2), (x, y + 0.36, -math.pi / 2)]
     return [(1.34, 0.66, math.pi / 2), (x, 0.66, math.pi / 2), (x, y - 0.36, math.pi / 2)]

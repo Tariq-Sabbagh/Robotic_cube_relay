@@ -6,7 +6,7 @@ import uuid
 from .arena import (
     CAMERA_FORWARD, CUBE_STATIONS, EAST_CROSSING, FAR_DOCK, FAR_LOOK, FAR_PAD,
     FLOOR_CUBE_Z, NEAR_DOCK, NEAR_LOOK, NEAR_PAD, RELAY_FAR, RELAY_NEAR,
-    STATION_Y, WEST_CROSSING, ZONE_CENTERS, placement_route,
+    STATION_Y, WEST_CROSSING, destination_point, placement_route,
 )
 from .arm import Arm
 from .status import RelayStatus
@@ -48,6 +48,7 @@ class Relay:
 
     def fail(self, reason):
         self.devices.stop()
+        self.arm.stop()
         self.report("fault")
         self.result = f"FAIL {self.state}: {reason}"
 
@@ -156,8 +157,9 @@ class Relay:
                 self.report("received")
                 self.go("deliver", now)
         elif self.state == "deliver":
-            if self.drive(placement_route(self.zone), now, 0.14, loaded=True):
-                self.arm.start((*ZONE_CENTERS[self.zone], FLOOR_CUBE_Z), False, now)
+            point = destination_point(self.jobs, self.index)
+            if self.drive(placement_route(point), now, 0.14, loaded=True):
+                self.arm.start(point, False, now)
                 self.go("place", now)
         elif self.state == "place":
             self.arm.step(now)
@@ -168,7 +170,7 @@ class Relay:
                 else:
                     self.go("return empty", now)
         elif self.state == "return empty":
-            route = placement_route(self.zone)
+            route = placement_route(destination_point(self.jobs, self.index))
             if self.drive([*reversed(route[:-1]), EAST_CROSSING, WEST_CROSSING], now):
                 self.go("wait for next cube", now)
         elif self.state == "wait for next cube":

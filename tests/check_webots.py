@@ -23,7 +23,7 @@ def reorder_tiles(source):
     return re.sub(pattern, lambda match: match.group(1) + next(reordered) + match.group(3), source)
 
 
-def run_stage(stage, expected, world=WORLD, observe=False):
+def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -46,13 +46,15 @@ def run_stage(stage, expected, world=WORLD, observe=False):
                 deadline = time.monotonic() + 110
                 while time.monotonic() < deadline:
                     log = log_path.read_text(errors="replace")
-                    if re.search(r"Traceback|\[ERROR\]|(?:ARM|VISION|MOTION|ONE|RELAY).*\bFAIL\b", log):
-                        break
                     if all(marker in log for marker in expected):
                         for line in log.splitlines():
                             if any(marker in line for marker in expected):
                                 print(line)
                         return
+                    if re.search(r"Traceback|\[ERROR\]", log) or (
+                        not expect_fault and re.search(r"(?:ARM|VISION|MOTION|ONE|RELAY).*\bFAIL\b", log)
+                    ):
+                        break
                     if process.poll() is not None:
                         break
                     time.sleep(0.2)
@@ -69,8 +71,10 @@ def run_stage(stage, expected, world=WORLD, observe=False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["motion", "arm", "vision", "one"])
-    stage = parser.parse_args().stage
+    parser.add_argument("stage", choices=["motion", "arm", "vision", "one", "relay"])
+    parser.add_argument("--repeat", type=int, default=3, help="number of full original-board runs")
+    args = parser.parse_args()
+    stage = args.stage
     if stage == "motion":
         run_stage(stage, ["MOTION robot_1 PASS", "MOTION robot_2 PASS"])
     elif stage == "arm":
@@ -86,6 +90,39 @@ def main():
             "ONE robot_1 PASS", "ONE robot_2 PASS",
             "RELAY_OBSERVER PASS 1 cube(s), 1 empty crossing(s), both ROS topics",
         ], observe=True)
+    elif stage == "relay":
+        expected = [
+            "RELAY robot_1 PASS 4 cube(s)", "RELAY robot_2 PASS 4 cube(s)",
+            "RELAY_OBSERVER PASS 4 cube(s), 7 empty crossing(s), both ROS topics",
+        ]
+        for run in range(args.repeat):
+            print(f"Original board, run {run + 1}/{args.repeat}", flush=True)
+            run_stage(stage, expected, observe=True)
+        with tempfile.TemporaryDirectory(prefix="cube-relay-board-") as directory:
+            print("Reordered board", flush=True)
+            reordered = Path(directory) / "reordered.wbt"
+            source = WORLD.read_text()
+            reordered.write_text(reorder_tiles(source))
+            run_stage(stage, [*expected, "DELIVERED 1 green -> blue"], reordered, observe=True)
+
+            print("Four cubes assigned to the same zone", flush=True)
+            shared = Path(directory) / "shared-zone.wbt"
+            shared.write_text(re.sub(
+                r"(DEF TILE_0[5-8] Pose \{[^}]*?baseColor )([\d. ]+?)( roughness)",
+                r"\g<1>0.075 0.31 0.73\3", source,
+            ))
+            run_stage(stage, [*expected, "DELIVERED 4 blue -> blue"], shared, observe=True)
+
+            print("Unreadable tile", flush=True)
+            unreadable = Path(directory) / "unreadable.wbt"
+            unreadable.write_text(re.sub(
+                r"(DEF TILE_01 Pose \{[^}]*?baseColor )([\d. ]+?)( roughness)",
+                r"\g<1>0.35 0.35 0.35\3", source, count=1,
+            ))
+            run_stage(stage, [
+                "RELAY robot_1 FAIL read: could not read tile 1",
+                "RELAY robot_2 FAIL wait for offer: peer reported a fault",
+            ], unreadable, expect_fault=True)
 
 
 if __name__ == "__main__":

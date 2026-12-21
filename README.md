@@ -1,14 +1,10 @@
 # Two-robot cube relay
 
-This planning package covers the Damascus University fifth-year AI robotics lab assignment for 2026–2027. The team will design an original Webots world and Python controllers, connect them through ROS, and demonstrate a four-cube relay. Confirmation of the robot pair awaits the feasibility trials.
+This Webots and ROS 2 project covers the Damascus University fifth-year AI robotics lab assignment for 2026–2027. Two single-arm KUKA youBots relay four cubes, one at a time, according to the eight tiles on the arena floor.
 
-## Current Phase 1 decision
+## Robots and arena
 
-The team chose the **KUKA youBot** as its primary candidate. Evaluate one stock single-arm youBot per role. Each robot carries one cube at a time in its gripper during loaded travel and leaves its built-in rear plate empty. The tray remains available for a later experiment if the team pursues the optional **+2-point** two-cube challenge. The candidate pair is provisional until the grasp, reach, clearance, and docking tests pass. [Model evidence](ARCHITECTURE.md#phase-1-youbot-feasibility) · [Feasibility checks](IMPLEMENTATION_PLAN.md#1-robot-selection-and-feasibility)
-
-## Phase 3 arena review
-
-The team reports that the Phase 2 setup and checks are complete. The [Phase 3 Webots world](worlds/cube_relay.wbt) now follows the team’s layout sketch, with both youBots, a centered platform, editable tiles, docking marks, and the empty crossing guide. Use the [arena review checklist](PHASE_3.md) to verify the layout and tile editing before moving on to controllers. The [Phase 2 setup](ROS_SETUP.md) remains the reference for a fresh workstation.
+Each robot carries one cube in its gripper and uses the marked pads on the raised platform for handoffs. The controllers use simulated GPS and inertial readings to navigate, a downward-facing camera to read colors and locate cubes, and joint and finger feedback to grasp them. The two ROS status topics carry the run ID, job index, cube color, and current handoff phase. [Arena fields and tile editing](PHASE_3.md) · [Robot state machines](STATE_MACHINE.md)
 
 ## Run the current build
 
@@ -23,7 +19,22 @@ export ROS2_WEBOTS_HOME=/usr/local/webots
 ros2 launch cube_relay relay.launch.py
 ```
 
-In another Jazzy terminal, `ros2 topic echo --once /cube_relay/robot_1/devices` and the corresponding `robot_2` topic should each report four wheel readings, five arm readings, and two finger readings. The status comes from sensors on the two running Webots robots. See [CHECKPOINTS.md](CHECKPOINTS.md) for what has passed.
+The default launch runs all four jobs. In another Jazzy terminal, echo `/cube_relay/robot1/status` and `/cube_relay/robot2/status` to follow the handoffs. When both controllers report `RELAY robot_1 PASS` and `RELAY robot_2 PASS`, the sequence is finished. Stop the launch with Ctrl+C. Close and relaunch Webots for a fresh run with both controllers and the scene reset together. After editing tiles, rebuild to refresh the installed world or pass the edited file as `world:=/absolute/path/to/edited.wbt`. [ROS setup](ROS_SETUP.md) · [Verification record](CHECKPOINTS.md)
+
+## Reproduce the tests
+
+Run these commands from the project directory after building the package.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros_ws/install/setup.bash
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 tests/check_webots.py relay
+```
+
+The relay check runs three copies of the original board, a reordered board, a board assigning all four cubes to the same zone, and a board with an unreadable tile. For repeated destination colors, the robots use distinct drop positions inside the selected zone. The test observer tracks the pickups, both handoff pads, the final drop positions, empty crossings, and both ROS topics. The unreadable board must stop the relay and report a fault on both robots.
+
+Use `stage:=devices` to inspect device bindings. Echo `/cube_relay/robot_1/devices` and `/cube_relay/robot_2/devices` to check that each reports four wheel readings, five arm readings, and two finger readings.
 
 For the base test, run `ros2 launch cube_relay relay.launch.py stage:=motion mode:=fast gui:=false` in the same sourced environment. Both robots drive forward, strafe, turn, and return to their starting pose. The wheels stop at each target and the test checks the settled position and heading. The controller reads the on-board simulated GPS and inertial unit and applies a small proportional correction to the four wheel speeds. A passing run logs `MOTION robot_1 PASS` and `MOTION robot_2 PASS`. Stop the launch with Ctrl+C.
 
@@ -94,5 +105,6 @@ The rubric totals **15 base points + 5 compensatory points**. Use ROS coordinati
 | [RISKS.md](RISKS.md) | Confirmations and experiments needed to settle technical decisions |
 | [ROS_SETUP.md](ROS_SETUP.md) | TA guide analysis, manual Jazzy commands, and Phase 2 review checks |
 | [PHASE_3.md](PHASE_3.md) | Arena dimensions, how to edit the board, and the review checklist |
+| [CHECKPOINTS.md](CHECKPOINTS.md) | Tested milestones and measured outcomes |
 
-The arena lives in `cube_relay_project/worlds/`. The proposed location for the later Python ROS package is `cube_relay_project/ros_ws/src/cube_relay/`.
+The arena lives in `worlds/`. The Python ROS package lives in `ros_ws/src/cube_relay/`.

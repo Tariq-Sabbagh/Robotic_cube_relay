@@ -19,7 +19,9 @@ def start_world(context):
     port = LaunchConfiguration("port").perform(context)
     mode = LaunchConfiguration("mode").perform(context)
     stage = LaunchConfiguration("stage").perform(context)
-    observe = stage == "arm" or LaunchConfiguration("observe").perform(context) == "true"
+    observe = stage == "arm" or (
+        stage in ("one", "relay") and LaunchConfiguration("observe").perform(context) == "true"
+    )
     if observe:
         with tempfile.NamedTemporaryFile(mode="w", suffix=".wbt", delete=False) as fixture:
             fixture.write(Path(world).read_text())
@@ -61,7 +63,7 @@ def generate_launch_description():
         DeclareLaunchArgument("port", default_value="1234"),
         DeclareLaunchArgument("observe", default_value="false", choices=["false", "true"]),
         DeclareLaunchArgument(
-            "stage", default_value="devices", choices=["devices", "motion", "arm", "vision", "one", "relay"]
+            "stage", default_value="relay", choices=["devices", "motion", "arm", "vision", "one", "relay"]
         ),
         OpaqueFunction(function=start_world),
     ])

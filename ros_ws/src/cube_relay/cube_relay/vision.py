@@ -40,18 +40,21 @@ class Vision:
     def pixels(self, image):
         for row in range(self.height):
             for column in range(self.width):
-                offset = 4 * (row * self.width + column)
-                blue, green, red = image[offset:offset + 3]
-                yield column, row, color_of(red, green, blue)
+                yield column, row, self.pixel_color(image, column, row)
+
+    def pixel_color(self, image, column, row):
+        offset = 4 * (row * self.width + column)
+        blue, green, red = image[offset:offset + 3]
+        return color_of(red, green, blue)
 
     def tile_color(self):
         image = self.camera.getImage()
         if not image:
             return None
         colors = Counter(
-            color
-            for column, row, color in self.pixels(image)
-            if abs(column - self.width / 2) <= 3 and abs(row - self.height / 2) <= 3
+            self.pixel_color(image, column, row)
+            for row in range(self.height // 2 - 3, self.height // 2 + 4)
+            for column in range(self.width // 2 - 3, self.width // 2 + 4)
         )
         color, count = colors.most_common(1)[0]
         return color if count >= 35 else None

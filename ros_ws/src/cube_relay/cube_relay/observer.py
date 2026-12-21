@@ -6,7 +6,7 @@ import os
 import rclpy
 from std_msgs.msg import String
 
-from .arena import CUBE_COLORS, FAR_PAD, FLOOR_CUBE_Z, NEAR_PAD, ZONE_CENTERS
+from .arena import CUBE_COLORS, FAR_PAD, NEAR_PAD, destination_point
 from .status import read_status
 
 
@@ -124,13 +124,13 @@ class RelayObserver:
                 else:
                     self.pad_times.pop(key, None)
         ready = all(
-            math.dist(positions[color], (*ZONE_CENTERS[zone], FLOOR_CUBE_Z)) < 0.10
+            math.dist(positions[color], destination_point(self.jobs, index)) < 0.06
             and math.hypot(*self.cubes[color].getVelocity()[:3]) < 0.025
             and all((color, pad) in self.at_pad for pad in ("near", "far"))
             and all((role, index, phase, color) in self.msgs for role, phase in (
                 (1, "offered"), (2, "accepted"), (1, "far_dock"), (2, "presented"), (1, "received"),
             ))
-            for index, (color, zone) in enumerate(self.jobs, 1)
+            for index, (color, _) in enumerate(self.jobs, 1)
         )
         if ready and self.crossings == self.total * 2 - 1:
             if self.stable_since is None:
