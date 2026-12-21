@@ -13,7 +13,7 @@ A checked box means the listed behavior passed. Use the commit description or th
 - [x] Phase 8. Transfer one cube across the platform using ROS status messages in both directions. A test observer saw the cube settle on each platform mark and in the blue zone, recorded one empty crossing, and received the expected messages on both topics.
 - [x] Phase 9. Verify the full four-cube relay and fault handling. The independent Webots observer passed three original-board runs, the reordered board, and a board assigning all four cubes to blue. It confirmed both handoff pads, all four placements, seven empty divider crossings per run, and both ROS status topics. With an unreadable first tile, Robot 1 stopped and Robot 2 stopped after receiving its fault.
 - [x] Color variations. Verify a fully changed board, a changed board with all four cubes recolored, and the two invalid color setups below.
-- [x] Optional bonus. Transport and receive the first two cubes together on a removable carrier, then finish all four deliveries in order.
+- [x] Optional bonus. Carry the first two cubes together using the stock youBots, reload both at each platform exchange, then finish all four deliveries in order.
 
 The Phase 9 build also passed all five controller unit tests and the motion, grasp, vision, and single-cube Webots regression checks. Build and source the workspace as described in the [README](README.md), then run `python3 tests/check_webots.py relay` from the project root to reproduce the relay scenarios.
 
@@ -34,8 +34,15 @@ On the updated controller, all five unit tests and the `motion`, `arm`, `vision`
 
 ## Two-cube bonus trials
 
-Run `python3 tests/check_webots.py bonus` after rebuilding and sourcing the workspace. The original board carried yellow and green together and assigned them to blue and green. The changed board carried blue and red together and assigned them to red and blue.
+Run `python3 tests/check_webots.py bonus` after rebuilding and sourcing the workspace. Both modes carry yellow and green together on the original board and place them in blue and green. The changed-board trial uses two cubes on the rear plate and carries blue and red together to red and blue.
 
-For both runs, the observer checked that the pair traveled from the west floor together, rested together on the near pad, traveled across the platform, rested together on the far pad, and traveled together in Robot 1’s custody to the east floor. It also checked pickup order, the last two individual handoffs, four final cube positions, five empty divider crossings, and the handoff phases on both ROS topics. Both controllers reported success. [Setup and walkthrough](PROJECT_GUIDE.md)
+| Configuration | Single-robot load, drive, and unload trial | Full two-robot relay |
+| --- | --- | --- |
+| Two cubes side by side on the stock rear plate | Both cubes stayed within 9.7 mm of their intended plate centers during forward, lateral, and turning motion. Both were retrieved and released. | Original and changed boards passed. Maximum moving offset was 10 mm and 11 mm, respectively. |
+| One cube on the rear plate and one in the stock gripper | The first cube stayed within 9.3 mm of its plate center, and the second stayed within 13.0 mm of its intended gripper pose. Both were released. | Original board passed. Maximum moving offset was 13 mm. |
 
-The bonus build also passed all five unit tests and the `motion`, `arm`, `vision`, `one`, and `relay --repeat 1` regression checks, including all existing color variations and expected faults.
+The observer checked all three loaded trips, both cubes stable at the two positions on each platform edge, pickup order, the last two individual handoffs, four correct destinations, five empty divider crossings, and handoff phases on both ROS topics. Both controllers reported success. [Setup and walkthrough](PROJECT_GUIDE.md)
+
+The two-on-plate mode is the default. It showed smaller position offsets in the load trial, passed both boards, and lets the donor set the cubes down in board order at each exchange. The split mode sets the gripped cube down first, then retrieves the first cube from the plate. Both modes place cubes in board order at the final destinations.
+
+The stock-plate build also passed all six unit tests and the `motion`, `arm`, `vision`, `one`, and `relay --repeat 1` Webots regression checks. The last command included all regular-relay color variations and expected faults.

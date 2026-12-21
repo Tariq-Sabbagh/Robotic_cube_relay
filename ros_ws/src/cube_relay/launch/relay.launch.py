@@ -22,13 +22,10 @@ def start_world(context):
     observe = stage == "arm" or (
         stage in ("one", "relay", "bonus") and LaunchConfiguration("observe").perform(context) == "true"
     )
-    if observe or stage == "bonus":
+    if observe:
         with tempfile.NamedTemporaryFile(mode="w", suffix=".wbt", delete=False) as fixture:
             fixture.write(Path(world).read_text())
-            if stage == "bonus":
-                fixture.write("\n" + Path(share, "worlds/pair_tray.wbt.inc").read_text())
-            if observe:
-                fixture.write('\nRobot { name "relay_observer" supervisor TRUE controller "<extern>" }\n')
+            fixture.write('\nRobot { name "relay_observer" supervisor TRUE controller "<extern>" }\n')
             world = fixture.name
         atexit.register(Path(world).unlink, missing_ok=True)
     webots = WebotsLauncher(world=world, gui=LaunchConfiguration("gui"), mode=mode, port=port)
@@ -52,6 +49,7 @@ def start_world(context):
         # A terminal inside a different Snap must still use the same sockets as the driver.
         SetEnvironmentVariable("WEBOTS_TMPDIR", os.getenv("WEBOTS_TMPDIR") or tempfile.gettempdir()),
         SetEnvironmentVariable("CUBE_RELAY_STAGE", LaunchConfiguration("stage")),
+        SetEnvironmentVariable("CUBE_RELAY_CARGO", LaunchConfiguration("cargo")),
         webots,
         *robots,
         RegisterEventHandler(OnProcessExit(target_action=webots, on_exit=[EmitEvent(event=Shutdown())])),
@@ -65,6 +63,7 @@ def generate_launch_description():
         DeclareLaunchArgument("mode", default_value="realtime"),
         DeclareLaunchArgument("port", default_value="1234"),
         DeclareLaunchArgument("observe", default_value="false", choices=["false", "true"]),
+        DeclareLaunchArgument("cargo", default_value="plate", choices=["plate", "split"]),
         DeclareLaunchArgument(
             "stage", default_value="relay", choices=["devices", "motion", "arm", "vision", "one", "relay", "bonus"]
         ),

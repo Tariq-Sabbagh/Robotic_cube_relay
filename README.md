@@ -23,7 +23,7 @@ ros2 launch cube_relay relay.launch.py
 
 The default launch runs all four jobs. In another Jazzy terminal, echo `/cube_relay/robot1/status` and `/cube_relay/robot2/status` to follow the handoffs. When both controllers report `RELAY robot_1 PASS` and `RELAY robot_2 PASS`, the sequence is finished. Stop the launch with Ctrl+C. Close and relaunch Webots for a fresh run with both controllers and the scene reset together. After editing tiles, rebuild to refresh the installed world or pass the edited file as `world:=/absolute/path/to/edited.wbt`. [ROS setup](ROS_SETUP.md) · [Verification record](CHECKPOINTS.md)
 
-Run `ros2 launch cube_relay relay.launch.py stage:=bonus observe:=true` for the two-cube challenge. The first two cubes travel together on a removable carrier from the west floor, across the platform, and back into Robot 1’s gripper on the far side. The remaining two cubes use the regular relay. [Complete project guide](PROJECT_GUIDE.md)
+Run `ros2 launch cube_relay relay.launch.py stage:=bonus observe:=true` for the two-cube challenge. The first two cubes travel side by side on each youBot’s built-in rear plate. At each edge of the existing raised platform, the donor sets the cubes down individually at two separate positions and clears the area. The receiver loads both before moving. Jobs 3 and 4 use the regular relay. To compare the one-on-plate and one-in-gripper mode, add `cargo:=split`. [Complete project guide](PROJECT_GUIDE.md)
 
 ## Reproduce the tests
 
@@ -40,7 +40,7 @@ The relay check runs three copies of the original board by default, a reordered 
 
 Run `python3 tests/check_webots.py colors` for the color variations alone. One run changes all eight tiles. Another changes the board and swaps the four colors among the cubes at their marked stations. The check also expects both robots to stop for a duplicate pickup tile or a missing requested cube color. The script edits temporary copies of the world. [Expected deliveries and results](CHECKPOINTS.md)
 
-Run `python3 tests/check_webots.py bonus` to check paired transport on the original and a changed board. The observer follows both cubes on the carrier through both handoffs and checks all four deliveries and five empty crossings.
+Run `python3 tests/check_webots.py bonus` to test both carrying modes on the original board and the two-on-plate mode on a changed board. The observer tracks each cube relative to the loaded robot, checks both platform exchanges, and verifies all four deliveries and five empty crossings.
 
 Use `stage:=devices` to inspect device bindings. Echo `/cube_relay/robot_1/devices` and `/cube_relay/robot_2/devices` to check that each reports four wheel readings, five arm readings, and two finger readings.
 

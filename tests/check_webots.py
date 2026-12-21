@@ -94,8 +94,10 @@ def check_bonus():
         "BONUS robot_1 PASS 4 cube(s)", "BONUS robot_2 PASS 4 cube(s)",
         "RELAY_OBSERVER PASS 4 cube(s), 5 empty crossing(s), both ROS topics, pair carried and received together",
     ]
-    print("Bonus with original board", flush=True)
-    run_stage("bonus", [*expected, "DELIVERED 1 yellow -> blue", "DELIVERED 2 green -> green"], observe=True)
+    original = [*expected, "DELIVERED 1 yellow -> blue", "DELIVERED 2 green -> green"]
+    for cargo in ("plate", "split"):
+        print(f"Bonus with original board, cargo={cargo}", flush=True)
+        run_stage("bonus", [*original, f"together ({cargo},"], observe=True, cargo=cargo)
 
     print("Bonus with changed pickup and destination order", flush=True)
     with tempfile.TemporaryDirectory(prefix="cube-relay-bonus-") as directory:
@@ -103,10 +105,11 @@ def check_bonus():
         world.write_text(paint_board(
             WORLD.read_text(), ("blue", "red", "yellow", "green"), ("red", "blue", "yellow", "green")
         ))
-        run_stage("bonus", [*expected, "DELIVERED 1 blue -> red", "DELIVERED 2 red -> blue"], world, observe=True)
+        run_stage("bonus", [*expected, "together (plate,", "DELIVERED 1 blue -> red", "DELIVERED 2 red -> blue"],
+                  world, observe=True, cargo="plate")
 
 
-def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
+def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False, cargo="plate"):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -117,7 +120,7 @@ def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False):
     command = [
         "ros2", "launch", "cube_relay", "relay.launch.py",
         "gui:=false", "mode:=fast", f"port:={port}", f"stage:={stage}", f"world:={world}",
-        f"observe:={'true' if observe else 'false'}",
+        f"observe:={'true' if observe else 'false'}", f"cargo:={cargo}",
     ]
     with tempfile.TemporaryDirectory(prefix="cube-relay-check-") as directory:
         log_path = Path(directory) / "launch.log"

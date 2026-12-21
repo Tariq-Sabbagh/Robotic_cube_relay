@@ -4,6 +4,7 @@ import json
 import unittest
 from unittest.mock import Mock
 
+from cube_relay.bonus import BonusRelay
 from cube_relay.relay import Relay
 from cube_relay.status import RelayStatus, read_status
 from cube_relay.vision import jobs_from_tiles
@@ -55,6 +56,23 @@ class RelayGuards(unittest.TestCase):
         self.relay.robot_one(2.0)
         self.assertTrue(self.relay.result.startswith("FAIL"))
         self.relay.devices.stop.assert_called_once()
+
+    def test_pair_crossing_requires_empty_plate_and_gripper(self):
+        bonus = BonusRelay.__new__(BonusRelay)
+        bonus.run = RUN
+        bonus.index = 2
+        bonus.state = "wait for pair acceptance"
+        bonus.radio = self.radio
+        bonus.arm = Mock()
+        bonus.fail = Mock()
+        bonus.go = Mock()
+        self.peer(index=2, color="", phase="pair_accepted")
+        for slots, holding in (({0}, False), (set(), True)):
+            bonus.on_plate = slots
+            bonus.arm.holding.return_value = holding
+            bonus.robot_one(2.0)
+        self.assertEqual(bonus.fail.call_count, 2)
+        bonus.go.assert_not_called()
 
     def test_missing_peer_times_out(self):
         self.relay.result = None

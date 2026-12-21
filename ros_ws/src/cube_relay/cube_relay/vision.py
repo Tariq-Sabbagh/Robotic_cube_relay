@@ -37,16 +37,14 @@ class Vision:
         self.width = self.camera.getWidth()
         self.height = self.camera.getHeight()
 
-    def pixels(self, image, include_handle=False):
+    def pixels(self, image):
         for row in range(self.height):
             for column in range(self.width):
-                yield column, row, self.pixel_color(image, column, row, include_handle)
+                yield column, row, self.pixel_color(image, column, row)
 
-    def pixel_color(self, image, column, row, include_handle=False):
+    def pixel_color(self, image, column, row):
         offset = 4 * (row * self.width + column)
         blue, green, red = image[offset:offset + 3]
-        if include_handle and min(red, blue) > max(32, 1.45 * green) and 0.65 * red < blue < 1.5 * red:
-            return "handle"
         return color_of(red, green, blue)
 
     def tile_color(self):
@@ -61,25 +59,25 @@ class Vision:
         color, count = colors.most_common(1)[0]
         return color if count >= 35 else None
 
-    def cube_position(self, color, point, radius=0.06, top_height=0.025):
-        """Locate a cube or colored handle using its expected top height."""
+    def cube_position(self, color, point):
+        """Locate a cube near the camera's sight line on the known surface."""
         image = self.camera.getImage()
         if not image:
             return None
         x, y, z, yaw = self.devices.pose()
         # Use the cube's top plane to convert pixels to ground offsets.
-        meters_per_pixel = (z + CAMERA_Z - point[2] - top_height) * (
+        meters_per_pixel = (z + CAMERA_Z - point[2] - 0.025) * (
             2 * math.tan(self.camera.getFov() / 2) / self.width
         )
         samples = []
-        for column, row, observed in self.pixels(image, include_handle=color == "handle"):
+        for column, row, observed in self.pixels(image):
             if observed != color:
                 continue
             forward = CAMERA_FORWARD - (row - (self.height - 1) / 2) * meters_per_pixel
             left = -(column - (self.width - 1) / 2) * meters_per_pixel
             world_x = x + math.cos(yaw) * forward - math.sin(yaw) * left
             world_y = y + math.sin(yaw) * forward + math.cos(yaw) * left
-            if math.hypot(world_x - point[0], world_y - point[1]) < radius:
+            if math.hypot(world_x - point[0], world_y - point[1]) < 0.06:
                 samples.append((world_x, world_y))
         if len(samples) < 8:
             return None

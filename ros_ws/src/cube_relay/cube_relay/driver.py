@@ -37,7 +37,8 @@ class RelayDriver:
             role = 1 if name == "robot_1" else 2
             self.trial = Relay(self.devices, self.node, role, 1 if self.stage == "one" else 4)
         elif self.stage == "bonus":
-            self.trial = BonusRelay(self.devices, self.node, 1 if name == "robot_1" else 2)
+            role = 1 if name == "robot_1" else 2
+            self.trial = BonusRelay(self.devices, self.node, role, os.environ["CUBE_RELAY_CARGO"])
         self.trial_reported = False
 
     def stop(self):

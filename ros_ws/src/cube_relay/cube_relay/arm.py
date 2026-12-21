@@ -15,14 +15,16 @@ WRIST_TO_GRIP = 0.202
 GRIP_ABOVE_CENTER = 0.010
 OPEN = 0.0245
 CLOSED = 0.001
+PLATE_SLOTS = ((-0.068, 0.054, 0.0735), (-0.068, -0.054, 0.0735))
 
 
-def downward_pose(x, y, z, cube_heading):
+def downward_pose(x, y, z, cube_heading, tilt=0.0):
     """Convert a point relative to the robot into five joint angles."""
     x -= ARM_ORIGIN_X
     arm_yaw = math.atan2(y, x)
-    reach = math.hypot(x, y) - SHOULDER_OFFSET
-    height = z + WRIST_TO_GRIP - SHOULDER_HEIGHT
+    pitch = -math.pi + tilt
+    reach = math.hypot(x, y) - SHOULDER_OFFSET + WRIST_TO_GRIP * math.sin(pitch)
+    height = z - SHOULDER_HEIGHT - WRIST_TO_GRIP * math.cos(pitch)
     cosine = (reach**2 + height**2 - UPPER_LINK**2 - LOWER_LINK**2) / (2 * UPPER_LINK * LOWER_LINK)
     if not -1.0 <= cosine <= 1.0:
         raise ValueError(f"unreachable grip point {(x + ARM_ORIGIN_X, y, z)}")
@@ -32,7 +34,7 @@ def downward_pose(x, y, z, cube_heading):
         UPPER_LINK + LOWER_LINK * math.cos(bend),
     )
     elbow = -bend
-    wrist = -math.pi - shoulder - elbow
+    wrist = pitch - shoulder - elbow
     # A cube has the same gripping faces after any quarter-turn.
     finger_yaw = (arm_yaw - cube_heading + math.pi / 4) % (math.pi / 2) - math.pi / 4
     return arm_yaw, shoulder, elbow, wrist, finger_yaw
@@ -55,7 +57,7 @@ class Arm:
         devices.other_finger.setAvailableForce(35)
         self.gripper.setPosition(OPEN)
         self.grasp_commanded = False
-        self.level = False
+        self.plate_move = False
         self.moves = []
         self.index = 0
         self.deadline = 0.0
@@ -70,7 +72,7 @@ class Arm:
         distances = [abs(angle - sensor.getValue()) for angle, sensor in zip(target, self.devices.arm_sensors)]
         longest = max(max(distances), 0.001)
         for joint, angle, distance in zip(self.joints, target, distances):
-            # Keep the loaded tray closer to level by making the joints arrive together.
+            # Coordinate the joints along each step of a loaded plate move.
             joint.setVelocity(max(0.08, 1.15 * distance / longest) if synchronized else 1.15)
             joint.setPosition(angle)
 
@@ -90,13 +92,13 @@ class Arm:
         gap = sum(sensor.getValue() for sensor in self.fingers) / 2
         return self.grasp_commanded and 0.006 < gap < 0.030
 
-    def start(self, point, pick, now, heading=0.0, level=False):
+    def start(self, point, pick, now, heading=0.0):
         self.devices.stop()
         self.index = 0
         self.done = False
         self.error = None
         self.moves = []
-        self.level = level
+        self.plate_move = False
         x, y, z, yaw = self.devices.pose()
         dx, dy = point[0] - x, point[1] - y
         forward = math.cos(yaw) * dx + math.sin(yaw) * dy
@@ -117,9 +119,34 @@ class Arm:
         except ValueError as error:
             self.error = str(error)
 
+    def start_plate(self, slot, pick, now):
+        """Move between the front carry pose and a slot on the stock rear plate."""
+        self.devices.stop()
+        self.index = 0
+        self.done = False
+        self.error = None
+        self.moves = []
+        self.plate_move = True
+        x, y, center = PLATE_SLOTS[slot]
+        try:
+            grip = downward_pose(x, y, center + GRIP_ABOVE_CENTER + (0.0 if pick else 0.004), 0.0)
+            hover = downward_pose(x, y, 0.109, 0.0, tilt=0.08)
+            high = downward_pose(x, y, 0.181, 0.0, tilt=0.45)
+            front_high = (0.0, *high[1:4], 0.0)
+            before = (OPEN, "open") if pick else (CLOSED, "hold")
+            after = (CLOSED, "hold") if pick else (OPEN, "open")
+            self.moves = [
+                (front_high, *before), (high, *before), (hover, *before), (grip, *before),
+                (grip, *after), (hover, *after), (high, *after), (front_high, *after),
+                (CARRY if pick else HOME, *after),
+            ]
+            self.command_move(now)
+        except ValueError as error:
+            self.error = str(error)
+
     def command_move(self, now):
         angles, gap, _ = self.moves[self.index]
-        self.command_arm(angles, synchronized=self.level and self.grasp_commanded and gap == CLOSED)
+        self.command_arm(angles, synchronized=self.plate_move and self.grasp_commanded and gap == CLOSED)
         self.gripper.setPosition(gap)
         self.grasp_commanded = gap == CLOSED
         self.started = now

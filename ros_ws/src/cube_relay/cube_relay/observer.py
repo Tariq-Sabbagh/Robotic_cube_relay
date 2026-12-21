@@ -7,7 +7,8 @@ import rclpy
 from std_msgs.msg import String
 
 from .arena import CUBE_COLORS, FAR_PAD, NEAR_PAD, destination_point
-from .bonus import PAIR_INDEX, POCKET_Y, TRAY_EAST, TRAY_FAR, TRAY_NEAR
+from .arm import PLATE_SLOTS
+from .bonus import PAIR_INDEX, pair_pad
 from .status import read_status
 
 
@@ -58,10 +59,12 @@ class RelayObserver:
         stage = os.getenv("CUBE_RELAY_STAGE")
         self.total = 1 if stage == "one" else 4
         self.jobs = list(zip(tiles[:4], tiles[4:]))[:self.total]
-        self.tray = self.robot.getFromDef("PAIR_TRAY") if stage == "bonus" else None
-        self.tray_stage = 0
-        self.tray_lost_since = None
-        self.tray_still_since = None
+        self.cargo = os.getenv("CUBE_RELAY_CARGO") if stage == "bonus" else None
+        self.pair_stage = 0
+        self.pair_start = None
+        self.pair_lost_since = None
+        self.pads_stable_since = None
+        self.pair_error = 0.0
         self.first = self.robot.getFromDef("ROBOT_1")
         self.second = self.robot.getFromDef("ROBOT_2")
         self.side = -1
@@ -101,51 +104,66 @@ class RelayObserver:
         print(f"RELAY_OBSERVER {result}", flush=True)
         self.reported = True
 
-    def track_pair(self, positions, now):
-        if self.tray_stage == 6:
-            return
-        origin = self.tray.getPosition()
-        rotation = self.tray.getOrientation()
-        seats = set()
-        for color, _ in self.jobs[:PAIR_INDEX]:
-            delta = [cube - tray for cube, tray in zip(positions[color], origin)]
-            x, y, z = [sum(rotation[3 * row + axis] * delta[row] for row in range(3)) for axis in range(3)]
-            if abs(x) < 0.038 and abs(abs(y) - POCKET_Y) < 0.033 and abs(z - 0.033) < 0.023:
-                seats.add(y > 0)
-        aboard = len(seats) == PAIR_INDEX
-        if self.tray_stage and not aboard:
-            if self.tray_lost_since is None:
-                self.tray_lost_since = now
-            elif now - self.tray_lost_since > 0.15:
-                self.finish(f"FAIL separated the pair in carrier stage {self.tray_stage}")
-        else:
-            self.tray_lost_since = None
+    @staticmethod
+    def local_position(position, origin, rotation):
+        delta = [cube - base for cube, base in zip(position, origin)]
+        return tuple(sum(rotation[3 * row + axis] * delta[row] for row in range(3)) for axis in range(3))
 
-        x, _, z = origin
-        if self.tray_stage in (0, 2, 4):
-            moving_together = (
-                -1.84 < x < -1.30 and z > 0.032,
-                abs(x) < 0.25 and z > 0.152,
-                1.42 < x < 2.00 and z > 0.032,
-            )
-            if aboard and moving_together[self.tray_stage // 2]:
-                self.tray_stage += 1
+    def track_pair(self, positions, now):
+        if self.pair_stage == 5:
             return
-        rest = (TRAY_NEAR, TRAY_FAR, TRAY_EAST)[self.tray_stage // 2]
-        settled = math.dist(origin, rest) < 0.037 and math.hypot(*self.tray.getVelocity()[:3]) < 0.035
-        if settled and aboard:
-            if self.tray_still_since is None:
-                self.tray_still_since = now
-            elif now - self.tray_still_since > 0.24:
-                self.tray_stage += 1
-                self.tray_still_since = None
-        else:
-            self.tray_still_since = None
+        colors = [color for color, _ in self.jobs[:PAIR_INDEX]]
+        if self.pair_stage in (1, 3):
+            settled = all(
+                math.dist(positions[color], pair_pad(self.pair_stage == 1, slot)) < 0.039
+                and math.hypot(*self.cubes[color].getVelocity()[:3]) < 0.035
+                for slot, color in enumerate(colors)
+            )
+            if not settled:
+                self.pads_stable_since = None
+            elif self.pads_stable_since is None:
+                self.pads_stable_since = now
+            elif now - self.pads_stable_since > 0.24:
+                self.pair_stage += 1
+                self.pads_stable_since = None
+            return
+
+        base = self.second if self.pair_stage == 2 else self.first
+        origin = base.getPosition()
+        rotation = base.getOrientation()
+        expected = PLATE_SLOTS if self.cargo == "plate" else (PLATE_SLOTS[0], (0.35, 0.0, 0.085))
+        error = max(
+            math.dist(self.local_position(positions[color], origin, rotation), seat)
+            for color, seat in zip(colors, expected)
+        )
+        aboard = error < 0.031
+        if not aboard:
+            if self.pair_start is not None:
+                if self.pair_lost_since is None:
+                    self.pair_lost_since = now
+                elif now - self.pair_lost_since > 0.20:
+                    self.finish(f"FAIL pair left its load positions on travel leg {self.pair_stage // 2 + 1}")
+            return
+
+        self.pair_lost_since = None
+        speed = math.hypot(*base.getVelocity()[:2])
+        if self.pair_start is None:
+            if speed < 0.045:
+                return
+            self.pair_start = origin
+        if speed >= 0.045:
+            self.pair_error = max(self.pair_error, error)
+        x, y, _ = origin
+        finished = (x > -1.16 and 0.12 < y < 0.46, x > 0.25 and y > 0.16, x > 1.30 and y > 0.55)
+        distance = (0.5, 0.42, 0.22)[self.pair_stage // 2]
+        if finished[self.pair_stage // 2] and math.dist(self.pair_start, origin) > distance:
+            self.pair_stage += 1
+            self.pair_start = None
 
     def handoff_observed(self, index, color):
         events = ((1, "offered"), (2, "accepted"), (1, "far_dock"), (2, "presented"), (1, "received"))
-        if self.tray and index <= PAIR_INDEX:
-            return self.tray_stage == 6 and all(
+        if self.cargo and index <= PAIR_INDEX:
+            return self.pair_stage == 5 and all(
                 (role, PAIR_INDEX, "pair_" + phase, "") in self.msgs for role, phase in events
             )
         return all((color, pad) in self.at_pad for pad in ("near", "far")) and all(
@@ -158,7 +176,7 @@ class RelayObserver:
         rclpy.spin_once(self.node, timeout_sec=0)
         now = self.robot.getTime()
         positions = {color: node.getPosition() for color, node in self.cubes.items()}
-        if self.tray:
+        if self.cargo:
             self.track_pair(positions, now)
             if self.reported:
                 return
@@ -195,17 +213,20 @@ class RelayObserver:
             and self.handoff_observed(index, color)
             for index, (color, _) in enumerate(self.jobs, 1)
         )
-        expected_crossings = 5 if self.tray else self.total * 2 - 1
+        expected_crossings = 5 if self.cargo else self.total * 2 - 1
         if ready and self.crossings == expected_crossings:
             if self.stable_since is None:
                 self.stable_since = now
             elif now - self.stable_since > 1.0:
-                evidence = ", pair carried and received together" if self.tray else ""
+                evidence = (
+                    f", pair carried and received together ({self.cargo}, max travel offset {self.pair_error:.3f} m)"
+                    if self.cargo else ""
+                )
                 self.finish(f"PASS {self.total} cube(s), {self.crossings} empty crossing(s), both ROS topics{evidence}")
         else:
             self.stable_since = None
-        if now > 650 and not self.reported:
+        if now > (900 if self.cargo else 650) and not self.reported:
             self.finish(
                 f"FAIL expected {self.jobs}, positions {positions}, pads {self.at_pad}, "
-                f"crossings {self.crossings}, carrier stage {self.tray_stage}"
+                f"crossings {self.crossings}, pair stage {self.pair_stage}"
             )
