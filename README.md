@@ -10,6 +10,8 @@ The teal arrow illustrates Robot 1’s empty route around the platform after han
 
 ## Open directly in Webots
 
+The examples below use Bash. In Zsh, use `source /opt/ros/jazzy/setup.zsh` in each terminal. For the optional workspace overlay, use its `setup.zsh` file too. Run `ps -p $$ -o comm=` to check your current shell.
+
 With ROS 2 Jazzy installed, close any open Webots window and run these commands from the project directory.
 
 ```bash

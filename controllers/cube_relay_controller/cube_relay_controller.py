@@ -18,7 +18,9 @@ def main():
     try:
         import rclpy
     except ImportError as error:
-        raise SystemExit("Open Webots from a terminal that sourced /opt/ros/jazzy/setup.bash.") from error
+        raise SystemExit(
+            "Source /opt/ros/jazzy/setup.bash in Bash or /opt/ros/jazzy/setup.zsh in Zsh, then open Webots."
+        ) from error
     from cube_relay.driver import RelayDriver
 
     robot = Robot()

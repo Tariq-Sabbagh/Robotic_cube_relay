@@ -2,6 +2,8 @@
 
 These are manual instructions for setting up a workstation. The Phase 2 review confirmed Ubuntu 24.04.5 LTS (`noble`), amd64, UTF-8, system Python 3.12.3, and Webots R2025a at `/usr/local/webots`. Ubuntu Universe, `noble-updates`, and `noble-backports` were already enabled. The team has since reported completing the ROS setup and checks. Use a fresh Bash terminal and the system Python for the Ubuntu packages so the old lab virtual environment cannot mask Python imports.
 
+In Zsh, replace the source commands in these examples with `/opt/ros/jazzy/setup.zsh` and the matching `install/setup.zsh` for any built workspace.
+
 ## What we take from the TA guide
 
 The nine-page guide builds a one-way ROS 2 conversation. A Python publisher sends a `std_msgs/msg/String` on a timer, and a subscriber handles matching messages in a callback. It also shows how to build a Python package, make it discoverable, and inspect live topics. [TA publisher/subscriber guide](../ros2_publisher_subscriber_descriptive_guide.pdf)

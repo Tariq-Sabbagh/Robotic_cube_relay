@@ -53,3 +53,5 @@ The stock-plate build also passed all six unit tests and the `motion`, `arm`, `v
 From the project root, source `/opt/ros/jazzy/setup.bash` and run `python3 tests/check_webots.py native`. The regular relay passed with the world’s default controller arguments. The bonus passed after setting `bonus` in both robots’ `controllerArgs`. In both trials, Webots started the shared local Python controller twice and the independent observer received the required handoff phases on both ROS topics. [How to open and assign the controller](README.md#open-directly-in-webots)
 
 Separate `ros2 topic echo` processes received Robot 1’s `start` and Robot 2’s `ready` from a directly opened simulation. The external ROS launch also passed the movement test, both vision layouts, and a full run of the regular and bonus missions using the installed world. All six unit tests passed.
+
+The direct startup and both ROS topics were also verified from Zsh using `/opt/ros/jazzy/setup.zsh`. The optional workspace overlay resolved `cube_relay` after sourcing `ros_ws/install/setup.zsh`.

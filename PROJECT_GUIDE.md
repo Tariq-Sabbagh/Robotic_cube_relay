@@ -97,7 +97,9 @@ In `relay.launch.py`, `generate_launch_description()` declares launch arguments,
 
 ## Setup on a second computer
 
-The tested combination is Ubuntu 24.04 on amd64, system Python 3.12, ROS 2 Jazzy, Webots R2025a, and `webots_ros2_driver` in the 2025.0.0 release series. Use a Bash terminal, a UTF-8 locale, and an Internet connection for installation and the first download of the youBot model. The runtime and build commands below are the ones used for local verification. The installation commands are for a fresh Ubuntu machine. [Webots R2025a release](https://github.com/cyberbotics/webots/releases/tag/R2025a) · [Jazzy Ubuntu installation](https://raw.githubusercontent.com/ros2/ros2_documentation/jazzy/source/Installation/Ubuntu-Install-Debs.rst) · [Matching ROS driver release](https://github.com/cyberbotics/webots_ros2/releases/tag/2025.0.0)
+The tested combination is Ubuntu 24.04 on amd64, system Python 3.12, ROS 2 Jazzy, Webots R2025a, and `webots_ros2_driver` in the 2025.0.0 release series. Use a UTF-8 locale and an Internet connection for installation and the first download of the youBot model. The runtime and build commands below are the ones used for local verification. The installation commands are for a fresh Ubuntu machine. [Webots R2025a release](https://github.com/cyberbotics/webots/releases/tag/R2025a) · [Jazzy Ubuntu installation](https://raw.githubusercontent.com/ros2/ros2_documentation/jazzy/source/Installation/Ubuntu-Install-Debs.rst) · [Matching ROS driver release](https://github.com/cyberbotics/webots_ros2/releases/tag/2025.0.0)
+
+The examples use Bash. If `ps -p $$ -o comm=` shows `zsh`, use `source /opt/ros/jazzy/setup.zsh` in every terminal. When sourcing the built workspace, use `source ros_ws/install/setup.zsh` from the project root or `source install/setup.zsh` from `ros_ws`.
 
 ### 1. Check Ubuntu and install Webots
 
@@ -236,8 +238,9 @@ python3 tests/check_webots.py bonus
 
 | Symptom | Check and fix |
 | --- | --- |
-| `ros2: command not found` or `No module named rclpy` | Source `/opt/ros/jazzy/setup.bash` in this terminal. Use the Ubuntu Python 3.12 interpreter. Leave any prior Conda or lab virtual environment, then retry the import. |
-| `Package 'cube_relay' not found` | Build from `ros_ws` after sourcing Jazzy. Source `ros_ws/install/setup.bash` in every terminal that uses the package and check with `ros2 pkg prefix cube_relay`. |
+| The setup script looks for `setup.sh` in the project, then `ros2` is missing | In Zsh, source `/opt/ros/jazzy/setup.zsh` and run `command -v ros2`. Then start Webots again from that terminal so its controllers inherit the ROS environment. |
+| `ros2: command not found` or `No module named rclpy` | Source `/opt/ros/jazzy/setup.bash` in Bash or `/opt/ros/jazzy/setup.zsh` in Zsh. Use the Ubuntu Python 3.12 interpreter. Leave any prior Conda or lab virtual environment, then retry the import. |
+| `Package 'cube_relay' not found` | Build from `ros_ws` after sourcing Jazzy. Source `ros_ws/install/setup.bash` or `ros_ws/install/setup.zsh` from the project root and check with `ros2 pkg prefix cube_relay`. |
 | APT shows no Jazzy package candidate | Verify Noble, Universe, and the ROS repository source package. Check that the Ubuntu sources include `noble-updates` and `noble-backports`, then rerun `sudo apt update`. Follow the Jazzy source instructions if a pinned repository asset becomes unavailable. |
 | Wrong Webots starts or Webots is missing | Set `ROS2_WEBOTS_HOME` to the R2025a root. Verify `resources/version.txt` there. Keep the driver in the R2025a-compatible release series. |
 | Webots cannot load `Youbot` | The world references the R2025a model on GitHub. Check network access and the simulator’s asset-download messages. Wait for the model to load before checking the controller connections. |
