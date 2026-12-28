@@ -1,6 +1,7 @@
 import atexit
 import os
 from pathlib import Path
+import shutil
 import tempfile
 
 from ament_index_python.packages import get_package_share_directory
@@ -22,13 +23,22 @@ def start_world(context):
     observe = stage == "arm" or (
         stage in ("one", "relay", "bonus") and LaunchConfiguration("observe").perform(context) == "true"
     )
-    if observe:
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".wbt", delete=False) as fixture:
-            fixture.write(Path(world).read_text())
-            fixture.write('\nRobot { name "relay_observer" supervisor TRUE controller "<extern>" }\n')
-            world = fixture.name
-        atexit.register(Path(world).unlink, missing_ok=True)
-    webots = WebotsLauncher(world=world, gui=LaunchConfiguration("gui"), mode=mode, port=port)
+    source = Path(world)
+    # The source world can be opened directly in Webots. Use external controllers in this launch only.
+    scene = source.read_text()
+    local_binding = 'controller "cube_relay_controller"'
+    if observe or local_binding in scene:
+        scene = scene.replace(local_binding, 'controller "<extern>"')
+        if observe:
+            scene += '\nRobot { name "relay_observer" supervisor TRUE controller "<extern>" }\n'
+        directory = tempfile.TemporaryDirectory(prefix="cube-relay-launch-")
+        atexit.register(directory.cleanup)
+        world = Path(directory.name) / source.name
+        world.write_text(scene)
+        view = source.with_name(f".{source.stem}.wbproj")
+        if view.is_file():
+            shutil.copyfile(view, world.with_name(view.name))
+    webots = WebotsLauncher(world=str(world), gui=LaunchConfiguration("gui"), mode=mode, port=port)
     robots = [
         WebotsController(
             robot_name=name,

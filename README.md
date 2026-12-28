@@ -8,9 +8,32 @@ Each robot carries one cube in its gripper and uses the marked pads on the raise
 
 The teal arrow illustrates Robot 1’s empty route around the platform after handing off a cube. Robot 1 drives through the same corridor in reverse between jobs. The arrow is for viewers. Robot 1 navigates using waypoints and sensor feedback.
 
+## Open directly in Webots
+
+With ROS 2 Jazzy installed, close any open Webots window and run these commands from the project directory.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+webots --mode=pause worlds/cube_relay.wbt
+```
+
+The world already assigns `cube_relay_controller` to both youBots. To check or restore the assignments, expand `ROBOT_1` and `ROBOT_2` in the Scene Tree and set each `controller` field to `cube_relay_controller`. Keep their `name` fields as `robot_1` and `robot_2`. Press **Play** to start the four-cube relay. The Python controller uses the same `Robot` and `while robot.step(...)` pattern as the lab projects, and ROS carries the handoff messages. [Webots controller programming](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/docs/guide/controller-programming.md)
+
+For the bonus, set both robots’ `controllerArgs` to `["bonus"]`, save the world, and reset the simulation before pressing Play. Use `["bonus", "split"]` for the one-on-plate and one-in-gripper mode. Use an empty list for the regular relay.
+
+Use a second terminal to monitor ROS during the run.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+ros2 node list
+ros2 topic echo /cube_relay/robot1/status
+# Stop the first echo with Ctrl+C, then watch Robot 2.
+ros2 topic echo /cube_relay/robot2/status
+```
+
 ## Run the current build
 
-Run these commands from the project directory with ROS 2 Jazzy and Webots R2025a installed.
+To have ROS start Webots instead, run these commands from the project directory with ROS 2 Jazzy and Webots R2025a installed.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -26,6 +49,8 @@ The default launch runs all four jobs. In another Jazzy terminal, echo `/cube_re
 Run `ros2 launch cube_relay relay.launch.py stage:=bonus observe:=true` for the two-cube challenge. The first two cubes travel side by side on each youBot’s built-in rear plate. At each edge of the existing raised platform, the donor sets the cubes down individually at two separate positions and clears the area. The receiver loads both before moving. Jobs 3 and 4 use the regular relay. To compare the one-on-plate and one-in-gripper mode, add `cargo:=split`. [Complete project guide](PROJECT_GUIDE.md)
 
 ## Reproduce the tests
+
+Run `python3 tests/check_webots.py native` from the project directory with Jazzy sourced to verify the local Webots controller in regular and bonus modes.
 
 Run these commands from the project directory after building the package.
 

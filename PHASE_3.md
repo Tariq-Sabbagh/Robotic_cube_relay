@@ -4,7 +4,7 @@ The [Webots world](worlds/cube_relay.wbt) follows your sketch. The left half con
 
 ## What to do in Webots
 
-1. **Open the world paused.** In Webots R2025a, open `cube_relay_project/worlds/cube_relay.wbt`. From the project directory you can also run `webots --mode=pause worlds/cube_relay.wbt`. The two external controller bindings wait while you inspect the scene. The [ROS launch](README.md#run-the-current-build) connects them during a runtime check. [Webots startup options](https://cyberbotics.com/doc/guide/starting-webots)
+1. **Open the world paused.** Source `/opt/ros/jazzy/setup.bash` and run `webots --mode=pause worlds/cube_relay.wbt` from the project directory. Press Play to run both local controllers. [Webots startup options](https://cyberbotics.com/doc/guide/starting-webots) · [Local controller setup](README.md#open-directly-in-webots)
 2. **Check the layout from above.** Reopen the updated world for the saved straight-down, orthographic view with the pickup half on the left. To straighten an open view in place, deselect any object and choose **View → Change View → Top View**, then **View → Orthographic Projection**. Count the two robots, four cubes, eight tiles, and four destinations. Check that the divider bisects the platform and that the teal route has room for Robot 1 to cross after giving up its cube. [Webots View menu](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/docs/guide/the-user-interface.md#view-menu)
 3. **Prove the tiles can change independently.** In the Scene Tree, expand `TILE_BOARD`, then `TILE_01` and `TILE_02`. Open each tile’s `Shape → appearance → baseColor` and swap their RGB values. Only those two tiles should change. Read west to east, in increasing `x`. After the swap, the first two jobs should be **green → blue** and **yellow → green**. Restore the colors when finished, or save the edited board as a separate review scene.
 4. **Inspect the two handoff sites from a side view.** The blue floor dots are base stops, and the white platform marks are candidate cube locations. Check that the floor is below the platform, Robot 2’s wheels start above the platform surface, and the marks leave room near the platform edge. Arm reach and the instructor’s accepted handoff method will determine the final locations.
@@ -66,7 +66,7 @@ The platform top is at `z = 0.12`, with 2.25 m to each side wall and 1.75 m to t
 | `ROBOT_1` | `robot_1` | `(-1.98, -0.22, 0.106)` | `0` rad, faces east |
 | `ROBOT_2` | `robot_2` | `(0, 0, 0.226)` | `3.141592654` rad, faces west |
 
-Both use `numberOfArms 1` and `controller "<extern>"`. The ROS launch binds the controllers using these exact robot names.
+Both use `numberOfArms 1` and `controller "cube_relay_controller"`. The local controller uses the exact robot names to choose its role. In the automated ROS launch, a temporary copy uses the external controller bindings instead.
 Both robots now carry an origin-aligned `GPS` called `base_gps` and an `InertialUnit` called `base_imu` in `bodySlot` for closed-loop motion.
 Each robot has a downward-facing `color_camera` at local `(0.42, 0, 0.24)`, with a 0.72 rad field of view and 64 × 64 pixels. Robot 1 reads the tiles and pickup stations. The same mount on Robot 2 supports checking the platform handoff.
 

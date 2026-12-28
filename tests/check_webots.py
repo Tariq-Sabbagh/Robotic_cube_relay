@@ -109,19 +109,64 @@ def check_bonus():
                   world, observe=True, cargo="plate")
 
 
-def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False, cargo="plate"):
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
+def check_native():
+    """Let Webots start both local controllers and the test observer."""
+    project = WORLD.parents[1]
+    source = WORLD.read_text()
+    for stage, crossings in (("relay", 7), ("bonus", 5)):
+        print(f"Webots local controller, {stage}", flush=True)
+        with tempfile.TemporaryDirectory(prefix="cube-relay-native-") as directory:
+            fixture = Path(directory)
+            controllers = fixture / "controllers"
+            controllers.mkdir()
+            (controllers / "cube_relay_controller").symlink_to(project / "controllers/cube_relay_controller")
+            observer = controllers / "native_observer"
+            observer.mkdir()
+            (observer / "native_observer.py").symlink_to(project / "tests/native_observer.py")
+            worlds = fixture / "worlds"
+            worlds.mkdir()
+            world = worlds / WORLD.name
+            scene = source
+            if stage == "bonus":
+                scene = scene.replace('controller "cube_relay_controller"',
+                                      'controller "cube_relay_controller"\n  controllerArgs ["bonus"]')
+            world.write_text(scene + '\nRobot {\n  name "relay_observer"\n  supervisor TRUE\n'
+                             f'  controller "native_observer"\n  controllerArgs ["{stage}"]\n}}\n')
+            env = test_environment()
+            env["XDG_CONFIG_HOME"] = str(fixture / "config")
+            webots = Path(env["ROS2_WEBOTS_HOME"]) / "webots"
+            command = [str(webots), "--batch", "--minimize", "--no-rendering", "--mode=fast",
+                       "--stdout", "--stderr", str(world)]
+            expected = [
+                f"{stage.upper()} robot_1 PASS 4 cube(s)", f"{stage.upper()} robot_2 PASS 4 cube(s)",
+                f"RELAY_OBSERVER PASS 4 cube(s), {crossings} empty crossing(s), both ROS topics",
+            ]
+            if stage == "bonus":
+                expected.append("pair carried and received together (plate,")
+            check_run(command, expected, env, stage)
+
+
+def test_environment():
     env = os.environ.copy()
     env.setdefault("ROS2_WEBOTS_HOME", "/usr/local/webots")
     env["ROS_DOMAIN_ID"] = "73"
     env["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "LOCALHOST"
+    return env
+
+
+def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False, cargo="plate"):
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
     command = [
         "ros2", "launch", "cube_relay", "relay.launch.py",
         "gui:=false", "mode:=fast", f"port:={port}", f"stage:={stage}", f"world:={world}",
         f"observe:={'true' if observe else 'false'}", f"cargo:={cargo}",
     ]
+    check_run(command, expected, test_environment(), stage, expect_fault)
+
+
+def check_run(command, expected, env, stage, expect_fault=False):
     with tempfile.TemporaryDirectory(prefix="cube-relay-check-") as directory:
         log_path = Path(directory) / "launch.log"
         with log_path.open("w") as output:
@@ -157,7 +202,7 @@ def run_stage(stage, expected, world=WORLD, observe=False, expect_fault=False, c
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["motion", "arm", "vision", "one", "relay", "colors", "bonus"])
+    parser.add_argument("stage", choices=["motion", "arm", "vision", "one", "relay", "colors", "bonus", "native"])
     parser.add_argument("--repeat", type=int, default=3, help="number of full original-board runs")
     args = parser.parse_args()
     stage = args.stage
@@ -180,6 +225,8 @@ def main():
         check_color_variations()
     elif stage == "bonus":
         check_bonus()
+    elif stage == "native":
+        check_native()
     elif stage == "relay":
         for run in range(args.repeat):
             print(f"Original board, run {run + 1}/{args.repeat}", flush=True)

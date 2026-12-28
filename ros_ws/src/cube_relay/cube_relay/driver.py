@@ -16,7 +16,10 @@ from .vision_trial import VisionTrial
 
 class RelayDriver:
     def init(self, webots_node, properties):
-        self.robot = webots_node.robot
+        self.start(webots_node.robot, os.getenv("CUBE_RELAY_STAGE"), os.getenv("CUBE_RELAY_CARGO", "plate"))
+
+    def start(self, robot, stage, cargo="plate"):
+        self.robot = robot
         self.devices = YouBotDevices(self.robot)
         self.next_report = 0.0
         self.reported = False
@@ -25,7 +28,7 @@ class RelayDriver:
         name = self.robot.getName()
         self.node = rclpy.create_node(f"{name}_relay")
         self.report = self.node.create_publisher(String, f"/cube_relay/{name}/devices", 1)
-        self.stage = os.getenv("CUBE_RELAY_STAGE")
+        self.stage = stage
         self.trial = None
         if self.stage == "motion":
             self.trial = MotionTrial(self.devices)
@@ -38,7 +41,7 @@ class RelayDriver:
             self.trial = Relay(self.devices, self.node, role, 1 if self.stage == "one" else 4)
         elif self.stage == "bonus":
             role = 1 if name == "robot_1" else 2
-            self.trial = BonusRelay(self.devices, self.node, role, os.environ["CUBE_RELAY_CARGO"])
+            self.trial = BonusRelay(self.devices, self.node, role, cargo)
         self.trial_reported = False
 
     def stop(self):

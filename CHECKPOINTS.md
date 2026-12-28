@@ -14,6 +14,7 @@ A checked box means the listed behavior passed. Use the commit description or th
 - [x] Phase 9. Verify the full four-cube relay and fault handling. The independent Webots observer passed three original-board runs, the reordered board, and a board assigning all four cubes to blue. It confirmed both handoff pads, all four placements, seven empty divider crossings per run, and both ROS status topics. With an unreadable first tile, Robot 1 stopped and Robot 2 stopped after receiving its fault.
 - [x] Color variations. Verify a fully changed board, a changed board with all four cubes recolored, and the two invalid color setups below.
 - [x] Optional bonus. Carry the first two cubes together using the stock youBots, reload both at each platform exchange, then finish all four deliveries in order.
+- [x] Local Webots controller. Webots started both controller processes from the world with only Jazzy sourced. The observer verified all four placements, both ROS topics, and seven empty crossings for the regular relay or five for the two-cube bonus.
 
 The Phase 9 build also passed all five controller unit tests and the motion, grasp, vision, and single-cube Webots regression checks. Build and source the workspace as described in the [README](README.md), then run `python3 tests/check_webots.py relay` from the project root to reproduce the relay scenarios.
 
@@ -46,3 +47,9 @@ The observer checked all three loaded trips, both cubes stable at the two positi
 The two-on-plate mode is the default. It showed smaller position offsets in the load trial, passed both boards, and lets the donor set the cubes down in board order at each exchange. The split mode sets the gripped cube down first, then retrieves the first cube from the plate. Both modes place cubes in board order at the final destinations.
 
 The stock-plate build also passed all six unit tests and the `motion`, `arm`, `vision`, `one`, and `relay --repeat 1` Webots regression checks. The last command included all regular-relay color variations and expected faults.
+
+## Local controller trials
+
+From the project root, source `/opt/ros/jazzy/setup.bash` and run `python3 tests/check_webots.py native`. The regular relay passed with the world’s default controller arguments. The bonus passed after setting `bonus` in both robots’ `controllerArgs`. In both trials, Webots started the shared local Python controller twice and the independent observer received the required handoff phases on both ROS topics. [How to open and assign the controller](README.md#open-directly-in-webots)
+
+Separate `ros2 topic echo` processes received Robot 1’s `start` and Robot 2’s `ready` from a directly opened simulation. The external ROS launch also passed the movement test, both vision layouts, and a full run of the regular and bonus missions using the installed world. All six unit tests passed.

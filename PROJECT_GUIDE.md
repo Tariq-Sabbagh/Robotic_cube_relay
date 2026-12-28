@@ -8,7 +8,7 @@ The arena has four marked pickup stations, eight editable tiles, two platform ha
 
 ### A full run, from start to finish
 
-1. ROS starts Webots and launches one external controller for each robot. Each controller waits for valid readings from the robot’s wheel, arm, gripper, GPS, and heading sensors.
+1. Open the world in Webots and press Play. Webots starts one Python controller for each robot. Each controller waits for valid readings from the robot’s wheel, arm, gripper, GPS, and heading sensors. The automated ROS launch offers another way to start the same mission.
 2. Robot 1 starts a fresh ROS run. Robot 2 moves to its near observation dock and announces readiness. Robot 1 reads the eight floor tiles with its downward-facing camera.
 3. Robot 1 checks the default station for the requested cube. If the camera does not find it there, it checks the remaining marked stations. It moves to the observed cube position and grips and lifts the cube.
 4. In the regular relay, Robot 1 sets the cube on the near pad and backs away. Robot 2 picks it up, confirms custody, and carries it across the platform. Robot 1 uses the south corridor to cross the divider empty. The teal arrow helps viewers recognize that corridor. GPS, heading, and waypoints control navigation.
@@ -50,7 +50,8 @@ All paths are relative to the `cube_relay_project` directory. The Python control
 | --- | --- |
 | `worlds/cube_relay.wbt` | Main Webots arena, robot names and external bindings, handoff marks, sensors, and editable colors. |
 | `worlds/.cube_relay.wbproj` | Saved Webots window and view settings for the main world. |
-| `ros_ws/src/cube_relay/launch/relay.launch.py` | Starts Webots, binds each robot name to its driver, and optionally adds the test observer. |
+| `controllers/cube_relay_controller/cube_relay_controller.py` | Local Webots Python controller assigned to both youBots. The robot name selects its role. |
+| `ros_ws/src/cube_relay/launch/relay.launch.py` | Starts Webots with a temporary copy of the world and external bindings. Can add the test observer. |
 | `ros_ws/src/cube_relay/package.xml` | ROS package metadata and runtime dependencies. |
 | `ros_ws/src/cube_relay/setup.py` | Installs the Python package, launch file, resources, and world files for ROS. |
 | `ros_ws/src/cube_relay/resource/cube_relay` | Empty marker that lets the ament index discover the installed package. |
@@ -58,6 +59,7 @@ All paths are relative to the `cube_relay_project` directory. The Python control
 | `ros_ws/src/cube_relay/resource/observer.urdf` | Loads `TrialObserver` for the single-arm test. |
 | `ros_ws/src/cube_relay/resource/relay_observer.urdf` | Loads `RelayObserver` for end-to-end runs with observation enabled. |
 | `tests/check_webots.py` | Starts fresh simulations, generates temporary color variants, and checks result logs. |
+| `tests/native_observer.py` | Runs the read-only observer in tests where Webots starts the local controllers. |
 | `tests/test_relay.py` | `RelayGuards` unit tests for stale status, bad messages, loaded crossing, a peer timeout, and board validation. |
 | `.gitignore` | Keeps Python caches and the generated `ros_ws/build`, `install`, and `log` trees out of Git. |
 | `README.md` | Quick start, test commands, assignment mapping, and grading evidence. |
@@ -85,13 +87,13 @@ Parameters named `now` use Webots simulation seconds. A pose target is `(x, y, y
 | `status.py` | `read_status(raw)` validates a JSON status string. `RelayStatus(node, role)` connects the two ROS endpoints for one robot. `receive(message)` updates the last valid incoming status. `matches(run, index, phase, color)` checks the fields required by the current state. The optional color defaults to any valid value. `send(run, index, color, phase, now)` publishes a changed status immediately and repeats it on a timer. |
 | `relay.py` | `Relay(devices, node, role, total)` owns the regular task, timers, current job, arm, camera, and ROS state. `step(now)` sends status, checks faults and deadlines, and invokes `robot_one(now)` or `robot_two(now)`. Their explicit branches run the floor-side or platform-side states. `go(state, now, timeout)` enters a state and sets its deadline. `report(phase, color)` selects the outgoing status. `drive(targets, now, speed, loaded)` follows one waypoint at a time, waits after docking, and checks grip for loaded segments. `find_cube(point, now, next_state)` advances on a successful camera observation. `start_pickup_search(now)` queues the unused stations with the usual station first. `station_route(x)` provides the camera viewing waypoint for a station. `fail(reason)` stops the base and arm and publishes a fault. `pass_run()` stops and records completion. |
 | `bonus.py` | `BonusRelay(devices, node, role, cargo)` adds the pair states and reuses the regular pickup search and jobs 3–4. `pair_pad(near, slot)` locates one of the two cube positions on the existing platform. `facing_dock(point, heading, reach)` places the base within arm reach. `start_pad(near, pick, state, now)` prepares a two-cube exchange, `step_pad(now)` runs its per-cube camera and arm steps, and `next_pad_slot()` advances after a verified arm operation. `after_floor_pick(now)` starts the next pickup or the near exchange. `start_pair_delivery(now)` begins ordered placement on the east floor. `robot_one(now)` and `robot_two(now)` advance the floor and platform states. |
-| `driver.py` | `RelayDriver.init(webots_node, properties)` binds to its named robot, creates the ROS node, and selects a stage. `step()` checks devices, gives ROS callbacks time to run, advances the selected stage and prints its result. `stop()` destroys the ROS node. Webots calls these lifecycle methods. |
+| `driver.py` | `RelayDriver.start(robot, stage, cargo)` creates the devices and ROS node and selects the task. The local controller calls it directly. The external driver calls it through `init(webots_node, properties)`. `step()` checks devices, services ROS callbacks, and advances the task. `stop()` destroys the ROS node. |
 | `motion_trial.py` | `MotionTrial(devices).step(now)` tests forwarding, strafing, turning, stopping, and returning to the starting pose on each surface. |
 | `arm_trial.py` | `ArmTrial(devices).step(now)` picks the yellow cube, carries and releases it on the near pad, then clears the pad. |
 | `vision_trial.py` | `VisionTrial(devices).step(now)` reads eight tiles and verifies all four visible cube colors at their original stations. This calibration trial expects the original pickup-station colors. |
 | `observer.py` | `TrialObserver.init(webots_node, properties)` finds the yellow cube. Its `step()` measures the lift and stable release, and `stop()` is a no-op. `RelayObserver.init(webots_node, properties)` finds the cubes, board, zones, and both robots. `color_rgb(node, shape_index)` reads a shape’s ground-truth color. `receive(role, message)` records ROS phases. `local_position(position, origin, rotation)` converts a cube center into robot coordinates. `track_pair(positions, now)` checks the three paired travel legs and both settled exchanges. `handoff_observed(index, color)` checks the physical handoff and required topics for a job. `step()` checks pickup order, handoffs, crossings, and final positions. `finish(result)` prints a single verdict, and `stop()` destroys the observer’s ROS node. |
 
-In `relay.launch.py`, `generate_launch_description()` declares launch arguments, then `start_world(context)` uses their values to construct and start the simulation processes. In `tests/check_webots.py`, `run_stage(stage, expected, world, observe, expect_fault, cargo)` gives each simulation its own port, waits for expected output, then shuts the launch down. `paint(source, node, rgb)` edits a color in a temporary world, `paint_board(source, pickups, destinations)` fills the eight tiles, and `reorder_tiles(source)` swaps the first two tiles. `check_color_variations()` tests regular-relay color edits, `check_bonus()` tests paired transport, and `main()` selects the requested suite. The unit test class uses `setUp()` for fake devices and `peer(run, index, color, phase)` to send controlled messages to the guard under test.
+In `relay.launch.py`, `generate_launch_description()` declares launch arguments, then `start_world(context)` uses their values to construct and start the simulation processes. In `tests/check_webots.py`, `run_stage(stage, expected, world, observe, expect_fault, cargo)` starts the external ROS launch, and `check_native()` checks the regular and bonus worlds using local controllers. `test_environment()` configures the test ROS domain. `check_run(command, expected, env, stage, expect_fault)` monitors log output and shuts down each simulation. `paint(source, node, rgb)` edits a color in a temporary world, `paint_board(source, pickups, destinations)` fills the eight tiles, and `reorder_tiles(source)` swaps the first two tiles. `check_color_variations()` tests color edits, `check_bonus()` tests paired transport, and `main()` selects a suite. The unit test class uses `setUp()` for fake devices and `peer(run, index, color, phase)` for controlled ROS messages. The `main()` in `tests/native_observer.py` steps the same test observer from Webots.
 
 ## Setup on a second computer
 
@@ -125,7 +127,7 @@ export LANG=en_US.UTF-8
 locale charmap
 ```
 
-### 2. Install ROS and the Webots driver
+### 2. Install ROS
 
 If the computer already has working Jazzy APT sources, continue at the `sudo apt update` after the source installation. The published `noble` source package configures the ROS package repository for Ubuntu 24.04. [ROS APT source release used in setup](https://github.com/ros-infrastructure/ros-apt-source/releases/tag/1.3.0)
 
@@ -135,27 +137,28 @@ curl -fL -o /tmp/ros2-apt-source_1.3.0.noble_all.deb \
   https://github.com/ros-infrastructure/ros-apt-source/releases/download/1.3.0/ros2-apt-source_1.3.0.noble_all.deb
 sudo apt install /tmp/ros2-apt-source_1.3.0.noble_all.deb
 sudo apt update
-apt-cache policy ros-jazzy-ros-base ros-jazzy-webots-ros2-driver
-sudo apt install ros-jazzy-ros-base ros-dev-tools ros-jazzy-webots-ros2-driver
+apt-cache policy ros-jazzy-ros-base
+sudo apt install ros-jazzy-ros-base
 source /opt/ros/jazzy/setup.bash
 printenv ROS_DISTRO
-ros2 pkg prefix webots_ros2_driver
-dpkg-query -W ros-jazzy-webots-ros2-driver
 /usr/bin/python3 -c 'import rclpy; from std_msgs.msg import String; print(String())'
 ```
 
-Check for `jazzy`, a driver prefix under `/opt/ros/jazzy`, the 2025.0.0 driver series, and a successful Python import. If APT selects a newer driver series, use `apt-cache madison ros-jazzy-webots-ros2-driver` to see available versions. Install the matching 2025.0.0 package using `sudo apt install ros-jazzy-webots-ros2-driver=VERSION`, with the complete version string from APT. Use the system Python supplied with Ubuntu.
+Check for `jazzy` and a successful Python import. Use the system Python supplied with Ubuntu. This setup is enough to run the local controller.
 
 ### 3. Open the world and check the robot bindings
 
-Open `~/cube_relay_project/worlds/cube_relay.wbt` via Webots **File → Open World**, or run this from the project root.
+Close any open Webots windows, then start Webots from a Jazzy terminal so the Python controllers inherit the ROS environment.
 
 ```bash
 cd ~/cube_relay_project
+source /opt/ros/jazzy/setup.bash
 /usr/local/webots/webots --mode=pause worlds/cube_relay.wbt
 ```
 
-The world already contains both robots and their controller assignments. If you edit or import the scene, check the `ROBOT_1` and `ROBOT_2` nodes in the Scene Tree. Give them the exact `name` values `robot_1` and `robot_2`, keep `numberOfArms` at `1`, and select `<extern>` for each `controller` field. Keep `base_gps`, `base_imu`, and `color_camera` in each youBot’s `bodySlot`. Keep the original sensor mounts and initial positions. The ROS launch assigns the Python `RelayDriver` via `resource/driver.urdf` and connects using those robot names. With the world open on its own, the external bindings wait for ROS. Close this preview before starting the launch.
+The world already contains both assignments. In the Scene Tree, expand `ROBOT_1` and `ROBOT_2`. Their `name` fields should be `robot_1` and `robot_2`, and both `controller` fields should be `cube_relay_controller`. If needed, select `cube_relay_controller` in the `controller` field. Keep `numberOfArms` at `1` and preserve `base_gps`, `base_imu`, and `color_camera` in each youBot’s `bodySlot`. Press Play. The Webots Console prints `BOARD`, the state transitions, the four `DELIVERED` lines, and `RELAY ... PASS` for both robots. [Webots controller programming](https://raw.githubusercontent.com/cyberbotics/webots/R2025a/docs/guide/controller-programming.md)
+
+The controller file uses `Robot()` and `while robot.step(timestep) != -1`, like the previous labs. Inside that loop it calls the shared driver, which reads the devices and advances the task. The two controller processes communicate using `rclpy` and the existing ROS topics. The controller’s `main()` reads the stage and cargo choice from Webots’ `controllerArgs`. Leave both argument lists empty for the regular relay, add one string entry `bonus` for each robot to run the two-cube mode, or add a second entry `split` to compare the carrying approaches. Save and reset the simulation after changing arguments so both robots start from a fresh scene.
 
 To change the board, expand `TILE_BOARD` and each desired `TILE_01` through `TILE_08` node. Edit **Shape → appearance → baseColor** and save an edited world under a new filename. Use the four RGB values in this table for the tiles or to swap the colors of cubes. Take one of each pickup color and keep one cube of each color on the marked stations.
 
@@ -168,11 +171,29 @@ To change the board, expand `TILE_BOARD` and each desired `TILE_01` through `TIL
 
 For a first edit, set tile 5 to red and restart from the edited world. Predict `DELIVERED 1 yellow -> red` from the two tile positions, then check the result in the terminal. With the rest of the starting board, the fourth cube also goes to red and uses a different slot.
 
-### 4. Build, run, and inspect ROS
+### 4. Observe ROS from a second terminal
+
+With Webots playing, open a second terminal and run these commands. The controllers create their ROS nodes when they start.
 
 ```bash
+source /opt/ros/jazzy/setup.bash
+ros2 node list
+ros2 topic info /cube_relay/robot1/status --verbose
+ros2 topic echo /cube_relay/robot1/status
+# Stop echo with Ctrl+C, then check Robot 2.
+ros2 topic echo /cube_relay/robot2/status
+```
+
+### 5. Use the external ROS launch when needed
+
+Install the development tools and matching R2025a driver for the automated launch workflow. The launch creates a temporary world with external bindings and connects one driver to each youBot. [Webots ROS driver release](https://github.com/cyberbotics/webots_ros2/releases/tag/2025.0.0)
+
+```bash
+sudo apt install ros-dev-tools ros-jazzy-webots-ros2-driver
 cd ~/cube_relay_project/ros_ws
 source /opt/ros/jazzy/setup.bash
+ros2 pkg prefix webots_ros2_driver
+dpkg-query -W ros-jazzy-webots-ros2-driver
 colcon build --packages-select cube_relay
 source install/setup.bash
 ros2 pkg prefix cube_relay
@@ -190,26 +211,14 @@ The default `cargo:=plate` carries both cubes on the rear plate. Add `cargo:=spl
 
 Expect `BONUS robot_1 PASS 4 cube(s)`, `BONUS robot_2 PASS 4 cube(s)`, and the observer line containing `pair carried and received together` along with the carrying mode and the maximum position error. Realtime mode can take several minutes. For a faster check without a window, add `gui:=false mode:=fast`. To use an edited scene, add a quoted argument such as `world:="$PWD/../worlds/my_board.wbt"` when your current directory is `ros_ws`. The `world` argument reads a file directly. Rebuild after source changes if launching the default installed copy.
 
-In a second terminal you can observe the two ROS directions.
-
-```bash
-cd ~/cube_relay_project
-source /opt/ros/jazzy/setup.bash
-source ros_ws/install/setup.bash
-ros2 node list
-ros2 topic info /cube_relay/robot1/status --verbose
-ros2 topic echo /cube_relay/robot1/status
-# Stop echo with Ctrl+C, then check Robot 2.
-ros2 topic echo /cube_relay/robot2/status
-```
-
-### 5. Reproduce the tests
+### 6. Reproduce the tests
 
 Stop other project launches first. Use the sourced workspace from the project root. The automated checks use temporary scenes and an isolated local ROS test domain.
 
 ```bash
 cd ~/cube_relay_project
 source /opt/ros/jazzy/setup.bash
+python3 tests/check_webots.py native
 source ros_ws/install/setup.bash
 export ROS2_WEBOTS_HOME=/usr/local/webots
 python3 -m unittest discover -s tests -p 'test_*.py' -v
@@ -232,12 +241,13 @@ python3 tests/check_webots.py bonus
 | APT shows no Jazzy package candidate | Verify Noble, Universe, and the ROS repository source package. Check that the Ubuntu sources include `noble-updates` and `noble-backports`, then rerun `sudo apt update`. Follow the Jazzy source instructions if a pinned repository asset becomes unavailable. |
 | Wrong Webots starts or Webots is missing | Set `ROS2_WEBOTS_HOME` to the R2025a root. Verify `resources/version.txt` there. Keep the driver in the R2025a-compatible release series. |
 | Webots cannot load `Youbot` | The world references the R2025a model on GitHub. Check network access and the simulator’s asset-download messages. Wait for the model to load before checking the controller connections. |
-| External controller waits or a robot reports a missing device | Start the project through ROS, check both exact names and `<extern>`, and restore the stock youBot sensors. Verify that another simulation is not already using port 1234. To use a different port for this launch, add `port:=1235`. |
+| Webots cannot load `cube_relay_controller` or finds a missing device | Open the world inside `cube_relay_project/worlds`, keep the adjacent `controllers` folder, check both exact robot names, and restore the original sensor names. Start Webots from the sourced Jazzy terminal. |
+| The automated ROS launch is waiting for an external controller | Check both robot names and whether another simulator is using port 1234. Use `port:=1235` to select a different port. |
 | Topics are empty | Source Jazzy in both terminals, use the exact topic paths, and match `ROS_DOMAIN_ID` and discovery settings across terminals. Check `ros2 node list` and `ros2 topic info`. The automated tests use domain 73 with local discovery. |
 | `could not read tile N` or `expected each pickup color once` | Check tile N’s RGB values and the eight positions. First four must be a permutation of yellow, red, green, and blue. Save the edit and restart both robots from the initial world. |
 | `could not find COLOR at a pickup station` | Check that there is one cube of each palette color at the four marked stations. Restore the camera and cube poses if changed. Run the appropriate regular color or bonus test again. |
 | An arm, plate pickup, or peer step times out | Identify the first robot and state that reported `FAIL`. Check that both youBots have their stock single-arm geometry and that the platform and cubes have their original dimensions. Restart the complete simulation to recover a known cargo position. The second robot’s peer fault is a response to the first fault. |
-| Colors or controllers look unchanged after editing | Rebuild and source from `ros_ws` for changed Python or the default world. Pass the full edited world path to `world:=` for a saved scene variant. |
+| Colors or controllers look unchanged after editing | In Webots, save and reset the simulation. For the automated ROS launch, rebuild the installed package or pass the full edited world path to `world:=`. |
 | GUI will not open | Test locally in an Ubuntu desktop session, or use `gui:=false mode:=fast` to verify the controller without the GUI. |
 
 The demonstrated design uses simulated pose sensors and sets cubes onto the existing platform between grippers. Course acceptance of the handoff and sensing method is a separate review decision. [Recorded course decisions](RISKS.md)
