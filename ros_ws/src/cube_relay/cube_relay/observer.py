@@ -7,8 +7,8 @@ import rclpy
 from std_msgs.msg import String
 
 from .arena import CUBE_COLORS, FAR_PAD, NEAR_PAD, destination_point
-from .arm import PLATE_SLOTS
 from .bonus import PAIR_INDEX, pair_pad
+from .robot_controller import PLATE_SLOTS
 from .status import read_status
 
 

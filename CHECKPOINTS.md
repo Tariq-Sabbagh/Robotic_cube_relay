@@ -55,3 +55,9 @@ From the project root, source `/opt/ros/jazzy/setup.bash` and run `python3 tests
 Separate `ros2 topic echo` processes received Robot 1’s `start` and Robot 2’s `ready` from a directly opened simulation. The external ROS launch also passed the movement test, both vision layouts, and a full run of the regular and bonus missions using the installed world. All six unit tests passed.
 
 The direct startup and both ROS topics were also verified from Zsh using `/opt/ros/jazzy/setup.zsh`. The optional workspace overlay resolved `cube_relay` after sourcing `ros_ws/install/setup.zsh`.
+
+## Lab-style controller rewrite
+
+The controllers now share one `RobotController(Robot)` class and keep the same states, limits, and ROS messages. On Windows Webots R2025a with ROS 2 Jazzy in WSL, all six unit tests and the `devices`, `motion`, `arm`, `vision`, and `one` stages passed. The regular relay passed on the original board. The bonus passed in `split` mode on the original board and in `plate` mode on a changed board. An unreadable tile and a missing cube produced the expected faults on both robots.
+
+The local controller file also completed the one-cube job when started without the ROS driver. `python3 tests/check_webots.py native` has not been rerun because it needs Webots installed on Linux. The long runs used a temporary limit above the test script’s 110 seconds because this computer is slower.

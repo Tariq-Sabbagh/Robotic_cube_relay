@@ -1,13 +1,17 @@
 """Check guards with controlled peer messages before moving real simulated cubes."""
 
 import json
+import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from cube_relay.bonus import BonusRelay
-from cube_relay.relay import Relay
+# These tests run without Webots, so give Python an empty Robot class.
+sys.modules["controller"] = Mock(Robot=type("Robot", (), {}))
+
+from cube_relay.bonus import BonusController
+from cube_relay.relay import RelayController
+from cube_relay.robot_controller import jobs_from_tiles
 from cube_relay.status import RelayStatus, read_status
-from cube_relay.vision import jobs_from_tiles
 
 
 RUN = "a" * 32
@@ -16,15 +20,15 @@ RUN = "a" * 32
 class RelayGuards(unittest.TestCase):
     def setUp(self):
         self.radio = RelayStatus(Mock(), 1)
-        self.relay = Relay.__new__(Relay)
-        self.relay.run = RUN
+        self.relay = RelayController.__new__(RelayController)
+        self.relay.run_id = RUN
         self.relay.index = 1
         self.relay.color = "yellow"
         self.relay.state = "wait for acceptance"
         self.relay.radio = self.radio
-        self.relay.arm = Mock()
-        self.relay.arm.holding.return_value = False
-        self.relay.devices = Mock()
+        self.relay.stop_arm = Mock()
+        self.relay.holding = Mock(return_value=False)
+        self.relay.stop = Mock()
         self.relay.role = 1
         self.relay.log = Mock()
 
@@ -45,31 +49,31 @@ class RelayGuards(unittest.TestCase):
         self.peer()
         self.relay.robot_one(2.0)
         self.assertEqual(self.relay.state, "cross empty")
-        self.relay.drive = Mock(return_value=False)
+        self.relay.move_route = Mock(return_value=False)
         self.relay.robot_one(2.1)
         self.assertEqual(self.relay.state, "cross empty")
-        self.relay.drive.assert_called_once()
+        self.relay.move_route.assert_called_once()
 
     def test_crossing_fails_when_robot_still_has_the_cube(self):
-        self.relay.arm.holding.return_value = True
+        self.relay.holding.return_value = True
         self.peer()
         self.relay.robot_one(2.0)
         self.assertTrue(self.relay.result.startswith("FAIL"))
-        self.relay.devices.stop.assert_called_once()
+        self.relay.stop.assert_called_once()
 
     def test_pair_crossing_requires_empty_plate_and_gripper(self):
-        bonus = BonusRelay.__new__(BonusRelay)
-        bonus.run = RUN
+        bonus = BonusController.__new__(BonusController)
+        bonus.run_id = RUN
         bonus.index = 2
         bonus.state = "wait for pair acceptance"
         bonus.radio = self.radio
-        bonus.arm = Mock()
+        bonus.holding = Mock()
         bonus.fail = Mock()
         bonus.go = Mock()
         self.peer(index=2, color="", phase="pair_accepted")
         for slots, holding in (({0}, False), (set(), True)):
             bonus.on_plate = slots
-            bonus.arm.holding.return_value = holding
+            bonus.holding.return_value = holding
             bonus.robot_one(2.0)
         self.assertEqual(bonus.fail.call_count, 2)
         bonus.go.assert_not_called()
@@ -78,9 +82,11 @@ class RelayGuards(unittest.TestCase):
         self.relay.result = None
         self.relay.outgoing = (1, "yellow", "offered")
         self.relay.deadline = 4.0
-        self.relay.step(4.1)
+        self.relay.node = Mock()
+        with patch("cube_relay.relay.rclpy"):
+            self.relay.update(4.1)
         self.assertEqual(self.relay.result, "FAIL wait for acceptance: timed out")
-        self.relay.devices.stop.assert_called_once()
+        self.relay.stop.assert_called_once()
 
     def test_bad_messages_are_ignored(self):
         for message in ("not JSON", "[]", "{}", '{"run": "a"}'):
