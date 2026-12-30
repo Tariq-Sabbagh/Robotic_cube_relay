@@ -95,13 +95,17 @@ class Arm:
         gap = sum(sensor.getValue() for sensor in self.fingers) / 2
         return self.grasp_commanded and HOLDING_GAP[0] < gap < HOLDING_GAP[1]
 
-    def start(self, point, pick, now, heading=0.0):
+    def reset(self, plate_move):
         self.devices.stop()
         self.index = 0
         self.done = False
         self.error = None
         self.moves = []
-        self.plate_move = False
+        self.plate_move = plate_move
+
+    def start(self, point, pick, now, heading=0.0):
+        """Pick up or release a cube in front of the robot."""
+        self.reset(plate_move=False)
         x, y, z, yaw = self.devices.pose()
         dx, dy = point[0] - x, point[1] - y
         forward = math.cos(yaw) * dx + math.sin(yaw) * dy
@@ -111,12 +115,11 @@ class Arm:
             cube_heading = angle_error(heading, yaw)
             grip = downward_pose(forward, left, grasp_height, cube_heading)
             hover = downward_pose(forward, left, grasp_height + 0.035, cube_heading)
+            # Each move is (joint angles, hold). The cube is held before a release and after a pick.
+            before, after = not pick, pick
             self.moves = [
-                (hover, OPEN if pick else CLOSED, "open" if pick else "hold"),
-                (grip, OPEN if pick else CLOSED, "open" if pick else "hold"),
-                (grip, CLOSED if pick else OPEN, "hold" if pick else "open"),
-                (hover, CLOSED if pick else OPEN, "hold" if pick else "open"),
-                (CARRY if pick else HOME, CLOSED if pick else OPEN, "hold" if pick else "open"),
+                (hover, before), (grip, before),
+                (grip, after), (hover, after), (CARRY if pick else HOME, after),
             ]
             self.command_move(now)
         except ValueError as error:
@@ -124,50 +127,44 @@ class Arm:
 
     def start_plate(self, slot, pick, now):
         """Move between the front carry pose and a slot on the stock rear plate."""
-        self.devices.stop()
-        self.index = 0
-        self.done = False
-        self.error = None
-        self.moves = []
-        self.plate_move = True
+        self.reset(plate_move=True)
         x, y, center = PLATE_SLOTS[slot]
         try:
             grip = downward_pose(x, y, center + GRIP_ABOVE_CENTER + (0.0 if pick else 0.004), 0.0)
             hover = downward_pose(x, y, 0.109, 0.0, tilt=0.08)
             high = downward_pose(x, y, 0.181, 0.0, tilt=0.45)
             front_high = (0.0, *high[1:4], 0.0)
-            before = (OPEN, "open") if pick else (CLOSED, "hold")
-            after = (CLOSED, "hold") if pick else (OPEN, "open")
+            before, after = not pick, pick
             self.moves = [
-                (front_high, *before), (high, *before), (hover, *before), (grip, *before),
-                (grip, *after), (hover, *after), (high, *after), (front_high, *after),
-                (CARRY if pick else HOME, *after),
+                (front_high, before), (high, before), (hover, before), (grip, before),
+                (grip, after), (hover, after), (high, after), (front_high, after),
+                (CARRY if pick else HOME, after),
             ]
             self.command_move(now)
         except ValueError as error:
             self.error = str(error)
 
     def command_move(self, now):
-        angles, gap, _ = self.moves[self.index]
-        self.command_arm(angles, synchronized=self.plate_move and self.grasp_commanded and gap == CLOSED)
-        self.gripper.setPosition(gap)
-        self.grasp_commanded = gap == CLOSED
+        angles, hold = self.moves[self.index]
+        self.command_arm(angles, synchronized=self.plate_move and self.grasp_commanded and hold)
+        self.gripper.setPosition(CLOSED if hold else OPEN)
+        self.grasp_commanded = hold
         self.started = now
         self.deadline = now + 5.0
 
     def step(self, now):
         if self.done or self.error or not self.moves:
             return
-        angles, _, condition = self.moves[self.index]
+        angles, hold = self.moves[self.index]
         open_fingers = all(sensor.getValue() > 0.023 for sensor in self.fingers)
-        fingers_ready = self.holding() if condition == "hold" else open_fingers
+        fingers_ready = self.holding() if hold else open_fingers
         if now > self.deadline:
             openings = tuple(round(sensor.getValue(), 4) for sensor in self.fingers)
             errors = tuple(
                 round(sensor.getValue() - angle, 3)
                 for sensor, angle in zip(self.devices.arm_sensors, angles)
             )
-            self.error = f"arm move {self.index} timed out ({condition}, fingers {openings}, joint errors {errors})"
+            self.error = f"arm move {self.index} timed out ({'hold' if hold else 'open'}, fingers {openings}, joint errors {errors})"
         elif now - self.started >= 0.7 and self.angles_reached(angles) and fingers_ready:
             self.index += 1
             if self.index == len(self.moves):
