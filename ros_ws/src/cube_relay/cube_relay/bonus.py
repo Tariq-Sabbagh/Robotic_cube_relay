@@ -75,8 +75,7 @@ class BonusRelay(Relay):
                     self.arm.start(point, False, now)
                     self.pad_step = "place"
         else:
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 if self.pad_step == "pick" and (slot == 0 or self.cargo == "plate"):
                     self.arm.start_plate(slot, False, now)
                     self.pad_step = "stow"
@@ -111,8 +110,7 @@ class BonusRelay(Relay):
                 self.arm.start_plate(self.index - 1, False, now)
                 self.go("stow floor cube", now)
         elif self.state == "stow floor cube":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.on_plate.add(self.index - 1)
                 self.after_floor_pick(now)
         elif self.state == "offer pair":
@@ -147,8 +145,7 @@ class BonusRelay(Relay):
                 else:
                     self.start_pair_delivery(now)
         elif self.state == "stow second for ordered delivery":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.on_plate.add(1)
                 self.start_pair_delivery(now)
         elif self.state == "dock to deliver from plate":
@@ -157,14 +154,12 @@ class BonusRelay(Relay):
                 self.arm.start_plate(self.index - 1, True, now)
                 self.go("retrieve for delivery", now)
         elif self.state == "retrieve for delivery":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.on_plate.remove(self.index - 1)
                 self.arm.start(destination_point(self.jobs, self.index), False, now)
                 self.go("place cube from pair", now)
         elif self.state == "place cube from pair":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.log.info(f"DELIVERED {self.index} {self.color} -> {self.zone}")
                 if self.index == PAIR_INDEX:
                     self.go("return empty", now)

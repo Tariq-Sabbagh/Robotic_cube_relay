@@ -142,16 +142,14 @@ class Relay:
                 self.arm.start(self.cube_position, True, now)
                 self.go("pick", now)
         elif self.state == "pick":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.go("near dock", now)
         elif self.state == "near dock":
             if self.drive([NEAR_DOCK], now, 0.14, loaded=True):
                 self.arm.start(NEAR_PAD, False, now)
                 self.go("offer on platform", now)
         elif self.state == "offer on platform":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.go("clear near handoff", now)
         elif self.state == "clear near handoff":
             if self.drive([(-1.31, NEAR_DOCK[1], 0.0)], now, 0.12):
@@ -175,8 +173,7 @@ class Relay:
                 self.arm.start(self.cube_position, True, now)
                 self.go("receive", now)
         elif self.state == "receive":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.report("received")
                 self.go("deliver", now)
         elif self.state == "deliver":
@@ -185,8 +182,7 @@ class Relay:
                 self.arm.start(point, False, now)
                 self.go("place", now)
         elif self.state == "place":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.log.info(f"DELIVERED {self.index} {self.color} -> {self.zone}")
                 if self.index == self.total:
                     self.go("finish", now)
@@ -226,8 +222,7 @@ class Relay:
                 self.arm.start(self.cube_position, True, now)
                 self.go("acquire", now)
         elif self.state == "acquire":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.report("accepted")
                 self.go("relay on platform", now)
         elif self.state == "relay on platform":
@@ -238,8 +233,7 @@ class Relay:
                 self.arm.start(FAR_PAD, False, now)
                 self.go("return cube", now)
         elif self.state == "return cube":
-            self.arm.step(now)
-            if self.arm.done:
+            if self.arm.step(now):
                 self.go("clear far handoff", now)
         elif self.state == "clear far handoff":
             if self.drive([(0.10, RELAY_FAR[1], 0.0)], now, 0.12):

@@ -153,8 +153,9 @@ class Arm:
         self.deadline = now + 5.0
 
     def step(self, now):
+        """Check the current move, then return True once every move is finished."""
         if self.done or self.error or not self.moves:
-            return
+            return self.done
         angles, hold = self.moves[self.index]
         open_fingers = all(sensor.getValue() > 0.023 for sensor in self.fingers)
         fingers_ready = self.holding() if hold else open_fingers
@@ -174,3 +175,4 @@ class Arm:
                     self.command_move(now)
                 except ValueError as error:
                     self.error = str(error)
+        return self.done
