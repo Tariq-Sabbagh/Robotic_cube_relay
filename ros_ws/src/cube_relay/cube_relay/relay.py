@@ -50,6 +50,10 @@ class Relay:
     def report(self, phase, color=None):
         self.outgoing = (self.index, self.color if color is None else color, phase)
 
+    def peer_says(self, phase, color=None):
+        """Check the other robot's latest status for the current run and cube."""
+        return self.radio.matches(self.run, self.index, phase, color)
+
     def fail(self, reason):
         self.devices.stop()
         self.arm.stop()
@@ -112,7 +116,7 @@ class Relay:
             self.reader.step(now)
             if self.reader.error:
                 self.fail(self.reader.error)
-            elif len(self.reader.colors) == 8 and self.radio.matches(self.run, 1, "ready"):
+            elif len(self.reader.colors) == 8 and self.peer_says("ready"):
                 try:
                     self.jobs = jobs_from_tiles(self.reader.colors)
                 except ValueError as error:
@@ -156,7 +160,7 @@ class Relay:
                 self.report("offered")
                 self.go("wait for acceptance", now)
         elif self.state == "wait for acceptance":
-            if self.radio.matches(self.run, self.index, "accepted", self.color):
+            if self.peer_says("accepted", self.color):
                 if self.arm.holding():
                     self.fail("crossing requires an empty gripper")
                 else:
@@ -166,7 +170,7 @@ class Relay:
                 self.report("far_dock")
                 self.go("wait for returned cube", now)
         elif self.state == "wait for returned cube":
-            if self.radio.matches(self.run, self.index, "presented", self.color):
+            if self.peer_says("presented", self.color):
                 self.find_cube(FAR_PAD, now, "reach returned cube")
         elif self.state == "reach returned cube":
             if self.drive([FAR_DOCK], now, 0.12):
@@ -198,7 +202,7 @@ class Relay:
                 self.color, self.zone = self.jobs[self.index - 1]
                 self.start_pickup_search(now)
         elif self.state == "finish":
-            if self.radio.matches(self.run, self.index, "clear"):
+            if self.peer_says("clear"):
                 self.report("complete")
                 self.pass_run()
 
@@ -214,7 +218,7 @@ class Relay:
                 self.report("ready", "")
                 self.go("wait for offer", now, self.offer_timeout)
         elif self.state == "wait for offer":
-            if self.radio.matches(self.run, self.index, "offered"):
+            if self.peer_says("offered"):
                 self.color = self.radio.latest["color"]
                 self.find_cube(NEAR_PAD, now, "reach offered cube")
         elif self.state == "reach offered cube":
@@ -229,7 +233,7 @@ class Relay:
             if self.drive([(0, 0.12, 0.0), RELAY_FAR], now, 0.12, loaded=True):
                 self.go("wait for far dock", now)
         elif self.state == "wait for far dock":
-            if self.radio.matches(self.run, self.index, "far_dock", self.color):
+            if self.peer_says("far_dock", self.color):
                 self.arm.start(FAR_PAD, False, now)
                 self.go("return cube", now)
         elif self.state == "return cube":
@@ -240,7 +244,7 @@ class Relay:
                 self.report("presented")
                 self.go("wait for receipt", now)
         elif self.state == "wait for receipt":
-            if self.radio.matches(self.run, self.index, "received", self.color):
+            if self.peer_says("received", self.color):
                 self.go("reset relay", now)
         elif self.state == "reset relay":
             if self.index == self.total:
@@ -253,5 +257,5 @@ class Relay:
                     self.report("ready", "")
                     self.go("wait for offer", now, self.offer_timeout)
         elif self.state == "wait for completion":
-            if self.radio.matches(self.run, self.index, "complete", self.color):
+            if self.peer_says("complete", self.color):
                 self.pass_run()

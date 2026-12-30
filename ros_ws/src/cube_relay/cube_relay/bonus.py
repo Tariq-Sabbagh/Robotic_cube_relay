@@ -121,7 +121,7 @@ class BonusRelay(Relay):
                 self.report("pair_offered", "")
                 self.go("wait for pair acceptance", now)
         elif self.state == "wait for pair acceptance":
-            if self.radio.matches(self.run, PAIR_INDEX, "pair_accepted"):
+            if self.peer_says("pair_accepted"):
                 if self.on_plate or self.arm.holding():
                     self.fail("crossing requires an empty plate and gripper")
                 else:
@@ -131,7 +131,7 @@ class BonusRelay(Relay):
                 self.report("pair_far_dock", "")
                 self.go("wait for returned pair", now)
         elif self.state == "wait for returned pair":
-            if self.radio.matches(self.run, PAIR_INDEX, "pair_presented"):
+            if self.peer_says("pair_presented"):
                 self.start_pad(False, True, "receive pair", now)
         elif self.state == "receive pair":
             if self.step_pad(now):
@@ -191,7 +191,7 @@ class BonusRelay(Relay):
             if self.drive([(0, 0.12, 0.0), (0.32, FAR_PAD[1], 0.0)], now, 0.10, loaded=self.cargo == "split"):
                 self.go("wait for far dock for pair", now)
         elif self.state == "wait for far dock for pair":
-            if self.radio.matches(self.run, PAIR_INDEX, "pair_far_dock"):
+            if self.peer_says("pair_far_dock"):
                 self.start_pad(False, False, "present pair", now)
         elif self.state == "present pair":
             if self.step_pad(now):
@@ -201,5 +201,5 @@ class BonusRelay(Relay):
                 self.report("pair_presented", "")
                 self.go("wait for pair receipt", now)
         elif self.state == "wait for pair receipt":
-            if self.radio.matches(self.run, PAIR_INDEX, "pair_received"):
+            if self.peer_says("pair_received"):
                 self.go("reset relay", now)
