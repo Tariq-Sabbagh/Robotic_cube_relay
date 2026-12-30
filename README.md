@@ -50,6 +50,20 @@ The default launch runs all four jobs. In another Jazzy terminal, echo `/cube_re
 
 Run `ros2 launch cube_relay relay.launch.py stage:=bonus observe:=true` for the two-cube challenge. The first two cubes travel side by side on each youBot’s built-in rear plate. At each edge of the existing raised platform, the donor sets the cubes down individually at two separate positions and clears the area. The receiver loads both before moving. Jobs 3 and 4 use the regular relay. To compare the one-on-plate and one-in-gripper mode, add `cargo:=split`. [Complete project guide](PROJECT_GUIDE.md)
 
+## Change the colors with the panel
+
+Add `panel:=true` to choose the colors before the robots start. After pulling this change, rebuild the package first.
+
+```bash
+ros2 launch cube_relay relay.launch.py panel:=true
+```
+
+Webots loads the world, pauses it, and opens the panel in your default web browser. The panel sets the eight tiles and the cube color at each pickup station. Choose a speed and click **Start robots**. The Play button in Webots also starts them. Pickup tiles and cubes each use every color once, so choosing a color that is already used swaps the two.
+
+The panel works with every stage, such as `panel:=true stage:=bonus observe:=true`. It ignores the `mode` argument. The colors lock once the robots start, because Robot 1 reads the board once. Relaunch to use another board. The panel edits a temporary copy of the world, so `worlds/cube_relay.wbt` never changes.
+
+If the browser tab was closed, right-click the `relay_panel` robot in the Scene Tree and choose **Show Robot Window**.
+
 ## Reproduce the tests
 
 Run `python3 tests/check_webots.py native` from the project directory with Jazzy sourced to verify the local Webots controller in regular and bonus modes.

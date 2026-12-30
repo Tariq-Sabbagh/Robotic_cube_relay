@@ -45,20 +45,9 @@ class TrialObserver:
 class RelayObserver:
     def init(self, webots_node, properties):
         self.robot = webots_node.robot
-        # The zones keep their colors even when the cubes are repainted.
-        color_keys = {
-            self.color_rgb(self.robot.getFromDef(f"ZONE_{color.upper()}"), 1): color
-            for color in CUBE_COLORS
-        }
-        cube_nodes = [self.robot.getFromDef(f"CUBE_{color.upper()}") for color in CUBE_COLORS]
-        self.cubes = {color_keys[self.color_rgb(node)]: node for node in cube_nodes}
-        tiles = [
-            color_keys[self.color_rgb(self.robot.getFromDef(f"TILE_{index:02}"))]
-            for index in range(1, 9)
-        ]
         stage = os.getenv("CUBE_RELAY_STAGE")
         self.total = 1 if stage == "one" else 4
-        self.jobs = list(zip(tiles[:4], tiles[4:]))[:self.total]
+        self.jobs = None
         self.cargo = os.getenv("CUBE_RELAY_CARGO") if stage == "bonus" else None
         self.pair_stage = 0
         self.pair_start = None
@@ -85,6 +74,20 @@ class RelayObserver:
             )
             for role in (1, 2)
         ]
+
+    def read_board(self):
+        # The zones keep their colors even when the cubes are repainted.
+        color_keys = {
+            self.color_rgb(self.robot.getFromDef(f"ZONE_{color.upper()}"), 1): color
+            for color in CUBE_COLORS
+        }
+        cube_nodes = [self.robot.getFromDef(f"CUBE_{color.upper()}") for color in CUBE_COLORS]
+        self.cubes = {color_keys[self.color_rgb(node)]: node for node in cube_nodes}
+        tiles = [
+            color_keys[self.color_rgb(self.robot.getFromDef(f"TILE_{index:02}"))]
+            for index in range(1, 9)
+        ]
+        self.jobs = list(zip(tiles[:4], tiles[4:]))[:self.total]
 
     def stop(self):
         self.node.destroy_node()
@@ -173,6 +176,9 @@ class RelayObserver:
     def step(self):
         if self.reported:
             return
+        if self.jobs is None:
+            # Read on the first step because the panel can change colors before that.
+            self.read_board()
         rclpy.spin_once(self.node, timeout_sec=0)
         now = self.robot.getTime()
         positions = {color: node.getPosition() for color, node in self.cubes.items()}

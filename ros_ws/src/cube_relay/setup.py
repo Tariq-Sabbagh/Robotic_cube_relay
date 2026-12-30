@@ -15,5 +15,9 @@ setup(
             "share/cube_relay/worlds",
             ["../../../worlds/cube_relay.wbt", "../../../worlds/.cube_relay.wbproj"],
         ),
+        (
+            "share/cube_relay/plugins/robot_windows/relay_panel",
+            ["../../../plugins/robot_windows/relay_panel/relay_panel.html"],
+        ),
     ],
 )

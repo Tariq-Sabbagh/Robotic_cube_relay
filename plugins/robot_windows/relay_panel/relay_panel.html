@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube relay panel</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; color: #1d252d; background: #eef1f3; margin: 0; padding: 24px; }
+  main { max-width: 720px; margin: auto; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 17px; margin: 28px 0 8px; }
+  p { margin: 4px 0; color: #4a5661; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  label { display: block; font-size: 14px; }
+  select { display: block; width: 100%; margin-top: 4px; padding: 14px 8px; font: inherit; font-weight: 600;
+           border: 2px solid #1d252d; border-radius: 6px; color: #fff; }
+  select option { background: #fff; color: #1d252d; }
+  .yellow { background: #f5d23d; color: #1d252d; }
+  .red { background: #c8342f; }
+  .green { background: #2b7a4b; }
+  .blue { background: #2a62b8; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+  button { font: inherit; padding: 10px 16px; border: 2px solid #1d252d; border-radius: 6px; background: #fff; cursor: pointer; }
+  #start { background: #1d252d; color: #fff; font-weight: 600; }
+  #speed { width: auto; margin: 0; padding: 10px; background: #fff; color: #1d252d; font-weight: 400; }
+  :disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid #2a62b8; outline-offset: 2px; }
+  @media (max-width: 480px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cube relay panel</h1>
+  <p id="status" role="status">Connecting to Webots...</p>
+
+  <h2>Cube to pick up (tiles 1 to 4)</h2>
+  <div class="grid" id="pickups"></div>
+  <h2>Zone to put it in (tiles 5 to 8)</h2>
+  <div class="grid" id="zones"></div>
+  <div class="row">
+    <button id="shuffle-tiles">Shuffle tiles</button>
+    <button id="example">Assignment example</button>
+  </div>
+
+  <h2>Cubes at the pickup stations</h2>
+  <div class="grid" id="cubes"></div>
+  <div class="row"><button id="shuffle-cubes">Shuffle cubes</button></div>
+
+  <h2>Run</h2>
+  <div class="row">
+    <label for="speed">Speed</label>
+    <select id="speed"><option value="realtime">Real time</option><option value="fast">Fast</option></select>
+    <button id="start">Start robots</button>
+  </div>
+</main>
+
+<script>
+const COLORS = ['yellow', 'red', 'green', 'blue'];
+const EXAMPLE = ['yellow', 'green', 'red', 'blue', 'blue', 'green', 'yellow', 'red'];
+const byId = id => document.getElementById(id);
+const status = text => { byId('status').textContent = text; };
+
+// Webots serves this page and passes the messages to panel.py
+const robotName = new URLSearchParams(location.search).get('name') || 'relay_panel';
+const socket = new WebSocket(location.href.split('/robot_windows/')[0].replace('http', 'ws') + '/');
+const sendText = text => socket.send('robot:' + robotName + ':' + text);
+const send = message => sendText(JSON.stringify(message));
+
+function addSelects(parent, count, name) {
+  return Array.from({length: count}, (_, i) => {
+    const label = document.createElement('label');
+    label.textContent = name(i + 1);
+    const select = document.createElement('select');
+    COLORS.forEach(color => select.add(new Option(color, color)));
+    label.append(select);
+    byId(parent).append(label);
+    return select;
+  });
+}
+
+const pickups = addSelects('pickups', 4, i => 'Tile ' + i + ', job ' + i);
+const zones = addSelects('zones', 4, i => 'Tile ' + (i + 4) + ', job ' + i);
+const cubes = addSelects('cubes', 4, i => 'Station ' + i);
+const values = selects => selects.map(select => select.value);
+const sendTiles = () => send({tiles: [...values(pickups), ...values(zones)]});
+const sendCubes = () => send({cubes: values(cubes)});
+
+// There is one cube of each color, so picking a used color swaps the two places.
+function keepUnique(selects, sendColors) {
+  selects.forEach(select => select.addEventListener('change', () => {
+    const other = selects.find(s => s !== select && s.value === select.value);
+    if (other) other.value = COLORS.find(color => !values(selects).includes(color));
+    sendColors();
+  }));
+}
+keepUnique(pickups, sendTiles);
+keepUnique(cubes, sendCubes);
+zones.forEach(select => select.addEventListener('change', sendTiles));
+
+function shuffled() {
+  const colors = [...COLORS];
+  for (let i = colors.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [colors[i], colors[j]] = [colors[j], colors[i]];
+  }
+  return colors;
+}
+
+byId('shuffle-tiles').onclick = () => send({tiles: [...shuffled(), ...shuffled()]});
+byId('example').onclick = () => send({tiles: EXAMPLE});
+byId('shuffle-cubes').onclick = () => send({cubes: shuffled()});
+byId('start').onclick = () => send({start: byId('speed').value});
+
+function setEnabled(enabled) {
+  document.querySelectorAll('select, button').forEach(control => { control.disabled = !enabled; });
+}
+
+// Show the colors that are really in the Webots world.
+function showBoard(board) {
+  [...pickups, ...zones].forEach((select, i) => { select.value = board.tiles[i]; });
+  cubes.forEach((select, i) => { select.value = board.cubes[i]; });
+  [...pickups, ...zones, ...cubes].forEach(select => { select.className = select.value; });
+  setEnabled(!board.started);
+  const task = board.stage === 'bonus' ? 'Two-cube bonus' : board.stage === 'one' ? 'One cube' : 'Regular relay';
+  status(board.started ? task + ' is running. Relaunch to use a new board.' : task + '. Choose the colors, then start the robots.');
+}
+
+setEnabled(false);
+let connected = false;
+socket.onopen = () => {
+  sendText('init robot window');    // Webots sends no replies before this
+  const timer = setInterval(() => connected ? clearInterval(timer) : send({}), 500);
+};
+socket.onmessage = event => {
+  event.data.split(/\r?\n/).filter(line => line.startsWith('robot:')).forEach(line => {
+    const text = line.match('"message":"(.*)","name"')[1].replace(/\\/g, '');
+    connected = true;
+    showBoard(JSON.parse(text));
+  });
+};
+socket.onclose = () => { setEnabled(false); status('Webots is closed. Launch it again to use the panel.'); };
+</script>
+</body>
+</html>
