@@ -4,6 +4,7 @@ import json
 import unittest
 from unittest.mock import Mock
 
+from cube_relay.arm import CLOSED, Arm
 from cube_relay.bonus import BonusRelay
 from cube_relay.relay import Relay
 from cube_relay.status import RelayStatus, read_status
@@ -88,6 +89,16 @@ class RelayGuards(unittest.TestCase):
         self.peer()
         self.radio.receive(Mock(data="malformed"))
         self.assertTrue(self.radio.matches(RUN, 1, "accepted", "yellow"))
+
+    def test_gripper_stays_centered_and_detects_an_empty_grasp(self):
+        arm = Arm.__new__(Arm)
+        arm.grasp_commanded = True
+        held = 0.0138  # each finger position with a centered 50 mm cube
+        # The first finger stops at CLOSED, so this is how far a held cube can slide sideways.
+        self.assertLess(held - CLOSED, 0.003)
+        for fingers, expected in (((held, held), True), ((0.0161, 0.0115), True), ((CLOSED, CLOSED), False)):
+            arm.fingers = [Mock(getValue=Mock(return_value=value)) for value in fingers]
+            self.assertEqual(arm.holding(), expected)
 
     def test_board_validation_keeps_order_and_rejects_duplicate_pickups(self):
         self.assertEqual(

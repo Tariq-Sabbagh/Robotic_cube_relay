@@ -55,3 +55,35 @@ From the project root, source `/opt/ros/jazzy/setup.bash` and run `python3 tests
 Separate `ros2 topic echo` processes received Robot 1’s `start` and Robot 2’s `ready` from a directly opened simulation. The external ROS launch also passed the movement test, both vision layouts, and a full run of the regular and bonus missions using the installed world. All six unit tests passed.
 
 The direct startup and both ROS topics were also verified from Zsh using `/opt/ros/jazzy/setup.zsh`. The optional workspace overlay resolved `cube_relay` after sourcing `ros_ws/install/setup.zsh`.
+
+## Color panel trials
+
+These trials used `panel:=true` on Windows with ROS 2 Jazzy in WSL. The panel changed the tiles and cubes while Webots was paused, and the `BOARD` line from Robot 1 matched the chosen tiles in every run.
+
+| Trial | Result |
+| --- | --- |
+| Page controls in headless Chrome: shuffle, assignment example, color swap, and start | Passed with no page errors |
+| `one` with changed tiles and cubes | Passed, including the observer |
+| `relay` with changed tiles and cubes | Passed, including the observer |
+| `bonus` with the same changed board | Finished in 1 of 6 runs before the grip fix below |
+| `motion` and `relay` on the original board without the panel | Passed |
+
+The changed board used tiles blue, green, red, yellow, red, green, yellow, red and cubes blue, yellow, green, red from Station 1 to Station 4. The failed bonus runs stopped with an arm timeout while Robot 1 delivered the second cube from its rear plate. A run of the same board without the panel failed in the same place, while another finished. A position trace of that failure showed the gripper pushing the second cube out of position instead of gripping it. The grip fix below resolves this.
+
+All six unit tests passed at that point. Starting the robots with the Play button in Webots has not been tested.
+
+## Bonus grip fix
+
+Both fingers used to close toward 0.001 m, which they cannot reach around a 50 mm cube. They pushed with equal force, so the closed jaws slid sideways as the arm turned. Each cube landed about 11 mm from its plate slot, touching the open finger. The second cube then turned about 2.5 degrees during travel and slipped out of the next grasp.
+
+`CLOSED` in `arm.py` is now 0.0115 m, just inside the 0.0138 m position each finger has around a centered cube. This limits the sideways slide to about 2 mm. `HOLDING_GAP` still tells a held cube from an empty gripper.
+
+| Trial after the fix, on Windows with ROS 2 Jazzy in WSL | Result |
+| --- | --- |
+| `bonus` on the board that failed in the panel trials | Passed 4 of 4 runs, maximum moving offset 2 mm |
+| `bonus` on the original board, `plate` and `split` | Passed, maximum moving offset 2 mm and 3 mm |
+| `bonus` on the changed board from `check_webots.py` | Passed, maximum moving offset 2 mm |
+| `relay` on the original board and with four blue destinations | Passed |
+| `arm`, `one`, and the missing-cube fault | Passed |
+
+These runs used prepared world files with the panel closed. All seven unit tests passed, including a new check of the grip limits. The runs used a longer time limit than the 110 seconds in `check_webots.py` because this computer is slower.

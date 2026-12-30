@@ -14,7 +14,10 @@ LOWER_LINK = 0.135
 WRIST_TO_GRIP = 0.202
 GRIP_ABOVE_CENTER = 0.010
 OPEN = 0.0245
-CLOSED = 0.001
+# A held 50 mm cube leaves each finger near 0.0138. Closing just past that keeps the cube
+# centered. With a much smaller target, both fingers push equally and slide sideways together.
+CLOSED = 0.0115
+HOLDING_GAP = (0.0125, 0.030)
 PLATE_SLOTS = ((-0.068, 0.054, 0.0735), (-0.068, -0.054, 0.0735))
 
 
@@ -90,7 +93,7 @@ class Arm:
 
     def holding(self):
         gap = sum(sensor.getValue() for sensor in self.fingers) / 2
-        return self.grasp_commanded and 0.006 < gap < 0.030
+        return self.grasp_commanded and HOLDING_GAP[0] < gap < HOLDING_GAP[1]
 
     def start(self, point, pick, now, heading=0.0):
         self.devices.stop()
