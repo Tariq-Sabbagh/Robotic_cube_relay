@@ -1,6 +1,6 @@
 # Robotic Final Project
 
-Two single-arm KUKA youBots sort four cubes in Webots. Robot 1 reads a color board and sorts the cubes. Robot 2 carries them across the raised platform so Robot 1 can cross the center line empty. The same Python file controls both robots. ROS 2 carries their handoff messages.
+Two single-arm KUKA youBots sort four cubes in Webots. Robot 1 reads a color board and sorts the cubes. Robot 2 carries them across the raised platform so Robot 1 can cross the center line empty. Both robots start the same Webots controller and run the state machine for their role. ROS 2 carries their handoff messages.
 
 ## Run it
 
@@ -8,12 +8,14 @@ From this project folder, open the world in a terminal with ROS sourced. Use the
 
 ```bash
 # Bash
+cd /home/teto/dev_code/Robotic/robotic_final_project
 source /opt/ros/jazzy/setup.bash
 webots --mode=pause worlds/robotic_final_project.wbt
 ```
 
 ```zsh
 # Zsh
+cd /home/teto/dev_code/Robotic/robotic_final_project
 source /opt/ros/jazzy/setup.zsh
 webots --mode=pause worlds/robotic_final_project.wbt
 ```
@@ -69,38 +71,46 @@ To try other colors, edit **Shape → appearance → baseColor** under `TILE_01`
 | File | Purpose |
 | --- | --- |
 | `worlds/robotic_final_project.wbt` | Arena, robot names and devices, editable tiles, cubes, and zones |
-| `controllers/cube_relay_controller/cube_relay_controller.py` | The single mission controller for both youBots |
+| [`cube_relay_controller.py`](controllers/cube_relay_controller/cube_relay_controller.py) | Starts the devices, ROS, and one update per Webots tick |
+| [`movement.py`](controllers/cube_relay_controller/movement.py) | Wheel commands, GPS, heading, and base navigation |
+| [`arm.py`](controllers/cube_relay_controller/arm.py) | Arm geometry, grasping, and rear-plate motion |
+| [`vision.py`](controllers/cube_relay_controller/vision.py) | Color recognition and cube location |
+| [`communication.py`](controllers/cube_relay_controller/communication.py) | ROS node, publisher, subscriber, and message checks |
+| [`mission.py`](controllers/cube_relay_controller/mission.py) | Robot 1 and Robot 2 states and the paired handoff |
+| [`arena.py`](controllers/cube_relay_controller/arena.py) | Board, station, platform, destination, and route coordinates |
 | `tests/check_project.py` | Reproducible simulation checks with a test-only Webots Supervisor |
+| `tests/test_components.py` | Independent base, arm, and camera tests using simulated device readings |
 | `.gitignore` | Keeps generated Webots view settings and Python caches out of Git |
 
-The controller uses the familiar `Robot` class and `while robot.step(...)` loop from the labs. The file groups the code by task so you can read one part at a time. In the function names below, `now` means simulation time in seconds, `index` counts pickups from 1, and `slot` counts the two plate positions from 0.
+Start with `main()`. It reads `controllerArgs`, starts the devices and the ROS node, then runs the familiar `while robot.step(...)` loop from the labs. Each tick polls ROS, updates the mission, and publishes device counts. In the functions below, `now` is simulation time in seconds, `index` counts pickups from 1, and `slot` counts plate positions from 0.
 
 ### Base and arena
 
-- **`YouBot`** extends Webots' `Robot`. Its `__init__()` gets the devices by name and enables the sensors. `device(name)` gets a required device, and `sensor(name)` also enables it. `pose()` returns `(x, y, z, yaw)`. `read_positions()` reads the wheels, arm joints, and fingers, and `ready()` checks that all readings are finite.
+- **`Movement`** connects to the Webots robot in `__init__(robot)`. `device(name)` gets a required device, and `sensor(name)` also enables it. `pose()` returns `(x, y, z, yaw)`. `ready()` checks that the GPS, heading, and wheel readings are finite.
 - `drive(forward, left, turn)` sets the four wheel speeds. `dock(target, speed)` makes one correction toward an `(x, y, yaw)` target and calls `stop()` when it arrives. `angle_error(target, current)` gives the shortest signed turn.
 - `destination_point(jobs, index)` selects a spot in the requested zone, and `placement_route(point)` gives the approach waypoints. `pair_pad(near, slot)` selects one of the two spots at a platform edge. `facing_dock(point, heading, reach)` positions the base within arm reach.
 
 ### Arm and camera
 
-- **`Arm`** configures the five joints and fingers in `__init__(devices)`. `downward_pose(x, y, z, cube_heading, tilt)` calculates the joint angles for a gripper target. `start(point, pick, now, heading)` prepares a floor or platform move, while `start_plate(slot, pick, now)` prepares a move to the rear plate.
+- **`Arm`** configures the five joints and fingers in `__init__(movement)`. `ready()` checks their sensor readings. `downward_pose(x, y, z, cube_heading, tilt)` calculates the joint angles for a gripper target. `start(point, pick, now, heading)` prepares a floor or platform move, while `start_plate(slot, pick, now)` prepares a move to the rear plate.
 - `start_moves(approach, grip, pick, now, plate_move)` builds the approach, grip or release, and retreat. `command_move(now)` starts the current pose, `command_arm(target, synchronized)` checks joint limits and sends targets, and `angles_reached(target)` checks feedback. `holding()` checks the finger gap. `step(now)` advances the sequence or reports a timeout. `stop()` holds the current joint angles.
-- **`Camera`** enables the camera in `__init__(devices)`. `pixel_color(image, column, row)` reads a pixel and calls `color_of(red, green, blue)` to classify it. `pixels(image)` walks the image. `tile_color()` takes a vote over the center pixels. `cube_position(color, point)` estimates the center of a matching cube near a known point.
+- **`Camera`** enables the camera in `__init__(movement)`. `pixel_color(image, column, row)` reads a pixel and calls `color_of(red, green, blue)` to classify it. `pixels(image)` walks the image. `tile_color()` takes a vote over the center pixels. `cube_position(color, point)` estimates the center of a matching cube near a known point.
 
 ### ROS and the mission
 
-- **`Radio`** creates the two ROS connections in `__init__(node, role)`. `send(run, index, color, phase, now)` publishes the current status. `receive(message)` uses `read_status(raw)` to validate and save a message. `matches(run, index, phase, color)` checks if it is the message the robot is waiting for.
-- **`Mission`** sets up the mode and state variables in `__init__(robot, node, stage, cargo)`. `read_board(now)` reads the eight tiles, and `jobs_from_tiles(colors)` validates their sequence and builds the job list. `start_pickup(now)` prepares the station search. `see_cube(point, next_state, now)` checks the requested color and advances when the camera finds a cube.
+- **`Radio`** starts the ROS node and topics in `__init__(name, role)`. `poll()` services incoming messages once per tick, `report_devices(counts, now)` publishes the device counts, and `close()` shuts down the node. `send(run, index, color, phase, now)` publishes the current status. `receive(message)` uses `read_status(raw)` to validate and save a message. `matches(run, index, phase, color)` checks what the peer sent.
+- **`Mission`** receives the base, arm, camera, radio, and mission settings in `__init__(movement, arm, camera, radio, stage, cargo)`. `read_board(now)` reads the eight tiles, and `jobs_from_tiles(colors)` validates their sequence and builds the job list. `start_pickup(now)` prepares the station search. `see_cube(point, next_state, now)` checks the requested color and advances when the camera finds a cube.
 - `go(state, now, timeout)` sets the next state and its deadline. `drive(targets, now, speed, loaded)` follows the route and checks the grasp when carrying in the gripper. `report(phase, color)` selects the outgoing status. `report_handoff(phase)` and `peer_handoff(phase)` apply the single-cube or paired message format.
 - `start_pair_pad(state, near, picking, now)` prepares a paired handoff, `step_pair_pad(now)` handles each cube at that edge, and `next_pad_slot()` moves to the next position. `start_pair_delivery(now)` sets up the first placement after joint transport.
 - `step_robot_1(now)` runs the floor states. `step_robot_2(now)` runs the platform states. `step(now)` checks faults and deadlines and calls the right role. `fail(reason)` stops movement and sets a fault status. `finish()` stops the base and records success.
-- **`main()`** reads `controllerArgs`, starts Webots devices and the ROS node, calls the mission once per simulation tick, and prints the outcome.
 
 ### Test code
 
 `tests/check_project.py` has its own `main()` for choosing scenarios. `run_case(label, scene, stage, cargo, fault)` starts a fresh temporary world. `paint(scene, node, rgb)` and `paint_board(scene, colors)` edit its colors. `wait_for_result(process, log_path, expected, delivery_count)` checks the simulation logs and delivery order.
 
 In test worlds, `observe(stage, cargo)` runs **`Observer`**. Its `__init__(robot, stage, cargo)` reads the scene and subscribes to both robot topics. `color_rgb(node, shape_index)` reads a world object's palette color, `receive(role, message)` records ROS events, and `local_position(position, origin, rotation)` measures a cube relative to its robot. `track_pair(positions, now)` checks the joint trips, and `handoff_observed(index, color)` checks each transfer. `step()` monitors the cubes, crossings, and final placement. `finish(result)` prints the verdict, and `stop()` closes the test ROS node. The observer only watches the scene.
+
+`make_movement()` in `tests/test_components.py` supplies simulated Webots devices. `MovementTests` checks wheel directions (`test_strafe_wheel_directions`) and docking feedback (`test_docking_switches_to_stop`). `ArmTests` checks plate pickup, grasp feedback, and unreachable poses (`test_plate_pick_waits_for_joint_and_gripper_feedback`, `test_unreachable_grip`). `VisionTests` checks images and board pairing (`test_reads_color_and_locates_cube_from_pixels`, `test_pairs_board_rows_and_rejects_repeated_pickup`).
 
 ## Setup on another computer
 
@@ -133,6 +143,12 @@ ros2 --help
 Go to the folder where you copied the project and follow **Run it** above. The only required runtime installations are Webots and ROS Base. If a Webots window is already open from a terminal without Jazzy sourced, close it before starting this project. Match the `ROS_DOMAIN_ID` in both terminals when you set it manually. [ROS shell setup](https://raw.githubusercontent.com/ros2/ros2_documentation/jazzy/source/Installation/Ubuntu-Install-Debs.rst)
 
 ## Test it
+
+Run the component tests with plain Python 3. They use simulated sensor readings and require only the standard library.
+
+```bash
+python3 -B -S -m unittest discover -s tests -p 'test_components.py' -v
+```
 
 From the project directory, source Jazzy and run `python3 tests/check_project.py`. Use a case name such as `colors`, `bonus`, `bonus-colors`, or `split` to run a single check. The tests use temporary scenes and a local ROS domain. They check actual cube positions and both sides of the ROS exchange.
 

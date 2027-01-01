@@ -29,10 +29,9 @@ if len(sys.argv) > 1 and sys.argv[1] == "--observe":
     from controller import Supervisor
     import rclpy
     from std_msgs.msg import String
-    from cube_relay_controller import (
-        CUBE_COLORS, FAR_PAD, NEAR_PAD, PAIR_INDEX, PLATE_SLOTS,
-        destination_point, pair_pad, read_status,
-    )
+    from arena import CUBE_COLORS, FAR_PAD, NEAR_PAD, PAIR_INDEX, destination_point, pair_pad
+    from arm import PLATE_SLOTS
+    from communication import read_status
 
 
 class Observer:
