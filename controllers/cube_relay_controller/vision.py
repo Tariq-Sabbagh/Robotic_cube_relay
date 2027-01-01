@@ -37,11 +37,6 @@ class Camera:
         self.width = self.camera.getWidth()
         self.height = self.camera.getHeight()
 
-    def pixels(self, image):
-        for row in range(self.height):
-            for column in range(self.width):
-                yield column, row, self.pixel_color(image, column, row)
-
     def pixel_color(self, image, column, row):
         offset = 4 * (row * self.width + column)
         blue, green, red = image[offset:offset + 3]
@@ -69,20 +64,21 @@ class Camera:
         meters_per_pixel = (z + CAMERA_Z - point[2] - 0.025) * (
             2 * math.tan(self.camera.getFov() / 2) / self.width
         )
-        samples = []
-        for column, row, observed in self.pixels(image):
-            if observed != color:
-                continue
+        cosine, sine = math.cos(yaw), math.sin(yaw)
+        count = 0
+        sum_x, sum_y = 0.0, 0.0
+        for row in range(self.height):
             forward = CAMERA_FORWARD - (row - (self.height - 1) / 2) * meters_per_pixel
-            left = -(column - (self.width - 1) / 2) * meters_per_pixel
-            world_x = x + math.cos(yaw) * forward - math.sin(yaw) * left
-            world_y = y + math.sin(yaw) * forward + math.cos(yaw) * left
-            if math.hypot(world_x - point[0], world_y - point[1]) < 0.06:
-                samples.append((world_x, world_y))
-        if len(samples) < 8:
+            for column in range(self.width):
+                if self.pixel_color(image, column, row) != color:
+                    continue
+                left = -(column - (self.width - 1) / 2) * meters_per_pixel
+                world_x = x + cosine * forward - sine * left
+                world_y = y + sine * forward + cosine * left
+                if math.hypot(world_x - point[0], world_y - point[1]) < 0.06:
+                    count += 1
+                    sum_x += world_x
+                    sum_y += world_y
+        if count < 8:
             return None
-        return (
-            sum(sample[0] for sample in samples) / len(samples),
-            sum(sample[1] for sample in samples) / len(samples),
-            point[2],
-        )
+        return sum_x / count, sum_y / count, point[2]

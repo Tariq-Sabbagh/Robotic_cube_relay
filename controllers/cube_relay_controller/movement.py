@@ -11,6 +11,12 @@ def angle_error(target, current):
     return (target - current + math.pi) % math.tau - math.pi
 
 
+def robot_offset(dx, dy, yaw):
+    """Convert a world offset into forward and left offsets for the robot."""
+    cosine, sine = math.cos(yaw), math.sin(yaw)
+    return cosine * dx + sine * dy, -sine * dx + cosine * dy
+
+
 class Movement:
     def __init__(self, robot):
         self.robot = robot
@@ -19,6 +25,7 @@ class Movement:
         self.wheel_sensors = [self.sensor(f"wheel{i}sensor") for i in range(1, 5)]
         self.gps = self.sensor("base_gps")
         self.imu = self.sensor("base_imu")
+        self.reset_route()
         for motor in self.wheels:
             motor.setPosition(float("inf"))
         self.stop()
@@ -65,11 +72,26 @@ class Movement:
             return True
 
         gain = min(3.0, speed / max(distance, 0.001))
-        forward = (math.cos(yaw) * dx + math.sin(yaw) * dy) * gain
-        left = (-math.sin(yaw) * dx + math.cos(yaw) * dy) * gain
+        forward, left = robot_offset(dx, dy, yaw)
         turn = max(-0.65, min(0.65, 2.4 * turn_error))
-        self.drive(forward, left, turn)
+        self.drive(forward * gain, left * gain, turn)
         return False
+
+    def reset_route(self):
+        self.waypoint = 0
+        self.arrived_at = None
+
+    def follow(self, targets, now, speed=0.20, settle=0.20):
+        """Follow a route over several ticks and wait briefly at each stop."""
+        if self.waypoint == len(targets):
+            return True
+        if self.arrived_at is None:
+            if self.dock(targets[self.waypoint], speed):
+                self.arrived_at = now
+        elif now - self.arrived_at >= settle:
+            self.waypoint += 1
+            self.arrived_at = None
+        return self.waypoint == len(targets)
 
     def ready(self):
         return all(math.isfinite(value) for value in self.pose()) and all(

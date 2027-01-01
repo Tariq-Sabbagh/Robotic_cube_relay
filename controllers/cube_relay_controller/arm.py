@@ -2,7 +2,7 @@
 
 import math
 
-from movement import angle_error
+from movement import angle_error, robot_offset
 
 
 # Link geometry of the R2025a arm. The final length reaches the finger pads.
@@ -73,11 +73,14 @@ class Arm:
         for joint, angle in zip(self.joints, target):
             if not joint.getMinPosition() <= angle <= joint.getMaxPosition():
                 raise ValueError(f"{joint.getName()} target {angle:.3f} is outside its joint limits")
-        distances = [abs(angle - sensor.getValue()) for angle, sensor in zip(target, self.joint_sensors)]
-        longest = max(max(distances), 0.001)
-        for joint, angle, distance in zip(self.joints, target, distances):
+        speeds = [1.15] * len(self.joints)
+        if synchronized:
             # Coordinate the joints along each step of a loaded plate move.
-            joint.setVelocity(max(0.08, 1.15 * distance / longest) if synchronized else 1.15)
+            distances = [abs(angle - sensor.getValue()) for angle, sensor in zip(target, self.joint_sensors)]
+            longest = max(max(distances), 0.001)
+            speeds = [max(0.08, 1.15 * distance / longest) for distance in distances]
+        for joint, angle, speed in zip(self.joints, target, speeds):
+            joint.setVelocity(speed)
             joint.setPosition(angle)
 
     def angles_reached(self, target):
@@ -99,9 +102,7 @@ class Arm:
     def start(self, point, pick, now, heading=0.0):
         self.movement.stop()
         x, y, z, yaw = self.movement.pose()
-        dx, dy = point[0] - x, point[1] - y
-        forward = math.cos(yaw) * dx + math.sin(yaw) * dy
-        left = -math.sin(yaw) * dx + math.cos(yaw) * dy
+        forward, left = robot_offset(point[0] - x, point[1] - y, yaw)
         try:
             grasp_height = point[2] - z + GRIP_ABOVE_CENTER
             cube_heading = angle_error(heading, yaw)

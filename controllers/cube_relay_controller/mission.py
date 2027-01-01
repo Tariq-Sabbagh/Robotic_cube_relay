@@ -28,30 +28,24 @@ class Mission:
         self.outgoing = (0, "", "start")
         self.state = "read board" if self.role == 1 else "wait for start"
         self.deadline = 110.0
-        self.route_index = 0
-        self.arrived_at = None
         self.result = None
 
         self.tiles = []
-        self.tile_arrival = None
         self.tile_deadline = None
         self.jobs = []
         self.index = 1
         self.color = ""
-        self.zone = ""
         self.cube_position = None
         self.unused_stations = list(CUBE_STATIONS.values())
         self.stations_to_check = []
         self.station_read_until = 0.0
 
         self.on_plate = set()
-        self.delivery_entry = []
 
     def go(self, state, now, timeout=65.0):
         self.state = state
         self.deadline = now + timeout
-        self.route_index = 0
-        self.arrived_at = None
+        self.movement.reset_route()
         self.log(f"STATE robot_{self.role} {self.index} {state}")
 
     def report(self, phase, color=""):
@@ -79,19 +73,11 @@ class Mission:
         self.result = f"PASS {self.total} cube(s)"
 
     def drive(self, targets, now, speed=0.20, loaded=False):
-        """Follow one base target at a time and let the pose settle at each one."""
+        """Guard loaded travel before asking the base to advance its route."""
         if loaded and not self.arm.holding():
             self.fail("gripper feedback indicates a lost cube")
             return False
-        if self.arrived_at is None:
-            if self.movement.dock(targets[self.route_index], speed):
-                self.arrived_at = now
-            return False
-        if now - self.arrived_at < 0.20:
-            return False
-        self.arrived_at = None
-        self.route_index += 1
-        return self.route_index == len(targets)
+        return self.movement.follow(targets, now, speed)
 
     def read_board(self, now):
         """Move the camera over each of the eight tiles and wait for a clear color."""
@@ -100,21 +86,19 @@ class Mission:
         if self.tile_deadline is None:
             self.tile_deadline = now + 28.0
         tile = len(self.tiles)
+        tile_dock = (TILE_X[tile], TILE_Y + CAMERA_FORWARD, -math.pi / 2)
         if now > self.tile_deadline:
             self.fail(f"could not read tile {tile + 1}")
-        elif self.tile_arrival is None:
-            if self.movement.dock((TILE_X[tile], TILE_Y + CAMERA_FORWARD, -math.pi / 2)):
-                self.tile_arrival = now
-        elif now - self.tile_arrival >= 0.16:
+        elif self.movement.follow([tile_dock], now, 0.16, settle=0.16):
             color = self.camera.tile_color()
             if color is not None:
                 self.tiles.append(color)
-                self.tile_arrival = None
                 self.tile_deadline = now + 12.0
+                self.movement.reset_route()
         return len(self.tiles) == 8
 
     def start_pickup(self, now):
-        self.color, self.zone = self.jobs[self.index - 1]
+        self.color = self.jobs[self.index - 1][0]
         self.stations_to_check = self.unused_stations.copy()
         first_station = CUBE_STATIONS[self.color]
         if first_station in self.stations_to_check:
@@ -141,8 +125,7 @@ class Mission:
 
     def next_pad_slot(self):
         self.pad_slots.pop(0)
-        self.route_index = 0
-        self.arrived_at = None
+        self.movement.reset_route()
         self.pad_step = "look" if self.pad_pick else "dock"
         return not self.pad_slots
 
@@ -159,7 +142,7 @@ class Mission:
 
         if self.pad_step == "look":
             if self.drive([facing_dock(point, heading, 0.42)], now, 0.12):
-                self.route_index = 0
+                self.movement.reset_route()
                 self.pad_step = "find"
         elif self.pad_step == "find":
             colors = (self.jobs[slot][0],) if self.role == 1 else CUBE_COLORS
@@ -195,10 +178,12 @@ class Mission:
                 return self.next_pad_slot()
         return False
 
+    def step_handoff(self, now):
+        return self.step_pair_pad(now) if self.pair else self.arm.step(now)
+
     def start_pair_delivery(self, now):
         self.index = 1
-        self.color, self.zone = self.jobs[0]
-        self.delivery_entry = []
+        self.color = self.jobs[0][0]
         self.go("deliver", now)
 
     def step_robot_1(self, now):
@@ -256,8 +241,7 @@ class Mission:
                 self.arm.start(NEAR_PAD, False, now)
                 self.go("offer", now)
         elif self.state == "offer":
-            ready = self.step_pair_pad(now) if self.pair else self.arm.step(now)
-            if ready:
+            if self.step_handoff(now):
                 self.go("clear near handoff", now)
         elif self.state == "clear near handoff":
             if self.drive([(-1.31, NEAR_PAD[1], 0.0)], now, 0.12):
@@ -284,8 +268,7 @@ class Mission:
                 self.arm.start(self.cube_position, True, now)
                 self.go("receive", now)
         elif self.state == "receive":
-            ready = self.step_pair_pad(now) if self.pair else self.arm.step(now)
-            if ready:
+            if self.step_handoff(now):
                 self.report_handoff("received")
                 self.go("carry pair away" if self.pair else "deliver", now)
 
@@ -305,7 +288,10 @@ class Mission:
             point = destination_point(self.jobs, self.index)
             route = placement_route(point)
             if self.pair:
-                if self.drive(self.delivery_entry + route, now, 0.13):
+                if self.index == PAIR_INDEX:
+                    previous_route = placement_route(destination_point(self.jobs, 1))
+                    route = [*reversed(previous_route[:-1]), *route]
+                if self.drive(route, now, 0.13):
                     self.arm.start_plate(self.index - 1, True, now)
                     self.go("retrieve for delivery", now)
             elif self.drive(route, now, 0.14, loaded=True):
@@ -318,14 +304,13 @@ class Mission:
                 self.go("place", now)
         elif self.state == "place":
             if self.arm.step(now):
-                self.log(f"DELIVERED {self.index} {self.color} -> {self.zone}")
+                zone = self.jobs[self.index - 1][1]
+                self.log(f"DELIVERED {self.index} {self.color} -> {zone}")
                 if self.index == self.total:
                     self.go("finish", now)
                 elif self.pair and self.index == 1:
-                    route = placement_route(destination_point(self.jobs, self.index))
-                    self.delivery_entry = list(reversed(route[:-1]))
                     self.index = PAIR_INDEX
-                    self.color, self.zone = self.jobs[1]
+                    self.color = self.jobs[1][0]
                     self.go("deliver", now)
                 else:
                     self.go("return empty", now)
@@ -369,8 +354,7 @@ class Mission:
                 self.arm.start(self.cube_position, True, now)
                 self.go("accept", now)
         elif self.state == "accept":
-            ready = self.step_pair_pad(now) if self.pair else self.arm.step(now)
-            if ready:
+            if self.step_handoff(now):
                 self.report_handoff("accepted")
                 self.go("relay on platform", now)
         elif self.state == "relay on platform":
@@ -386,8 +370,7 @@ class Mission:
                     self.arm.start(FAR_PAD, False, now)
                     self.go("present", now)
         elif self.state == "present":
-            ready = self.step_pair_pad(now) if self.pair else self.arm.step(now)
-            if ready:
+            if self.step_handoff(now):
                 self.go("clear far handoff", now)
         elif self.state == "clear far handoff":
             if self.drive([(0.10, FAR_PAD[1], 0.0)], now, 0.12):
@@ -395,17 +378,16 @@ class Mission:
                 self.go("wait for receipt", now)
         elif self.state == "wait for receipt":
             if self.peer_handoff("received"):
-                self.go("reset relay", now)
-        elif self.state == "reset relay":
-            if self.index == self.total:
-                if self.drive([(0, 0, math.pi)], now, 0.12):
-                    self.report("clear")
-                    self.go("wait for completion", now)
-            elif self.drive([(0, 0.10, math.pi), NEAR_LOOK], now, 0.12):
-                self.index += 1
-                self.pair = False
-                self.report("ready")
-                self.go("wait for offer", now, self.offer_timeout)
+                if self.index == self.total:
+                    self.go("park", now)
+                else:
+                    self.index += 1
+                    self.pair = False
+                    self.go("near observation dock", now)
+        elif self.state == "park":
+            if self.drive([(0, 0, math.pi)], now, 0.12):
+                self.report("clear")
+                self.go("wait for completion", now)
         elif self.state == "wait for completion":
             if self.radio.matches(self.run_id, self.index, "complete", self.color):
                 self.finish()
@@ -415,7 +397,8 @@ class Mission:
             self.radio.send(self.run_id, *self.outgoing, now)
         if self.result or now < 0.5:
             return
-        if self.radio.latest and self.radio.latest["run"] == self.run_id and self.radio.latest["phase"] == "fault":
+        peer = self.radio.latest
+        if peer and peer["run"] == self.run_id and peer["phase"] == "fault":
             self.fail("peer reported a fault")
         elif now > self.deadline:
             self.fail("timed out")

@@ -4,7 +4,7 @@ Two single-arm KUKA youBots sort four cubes in Webots. Robot 1 reads a color boa
 
 ## Run it
 
-From this project folder, open the world in a terminal with ROS sourced. Use the line for your shell.
+Open the world in a terminal with ROS sourced. Use the setup file for your shell. If you copied the project elsewhere, use its folder in the `cd` command.
 
 ```bash
 # Bash
@@ -87,21 +87,22 @@ Start with `main()`. It reads `controllerArgs`, starts the devices and the ROS n
 ### Base and arena
 
 - **`Movement`** connects to the Webots robot in `__init__(robot)`. `device(name)` gets a required device, and `sensor(name)` also enables it. `pose()` returns `(x, y, z, yaw)`. `ready()` checks that the GPS, heading, and wheel readings are finite.
-- `drive(forward, left, turn)` sets the four wheel speeds. `dock(target, speed)` makes one correction toward an `(x, y, yaw)` target and calls `stop()` when it arrives. `angle_error(target, current)` gives the shortest signed turn.
+- `drive(forward, left, turn)` sets the four wheel speeds. `dock(target, speed)` makes one correction toward an `(x, y, yaw)` target and calls `stop()` when it arrives. `angle_error(target, current)` gives the shortest signed turn, and `robot_offset(dx, dy, yaw)` converts a world offset into the robot's forward and left directions.
+- `follow(targets, now, speed, settle)` advances through the waypoints and waits at each stop for feedback to settle. `reset_route()` starts a new route. Board scanning and both robots' missions share this timing logic.
 - `destination_point(jobs, index)` selects a spot in the requested zone, and `placement_route(point)` gives the approach waypoints. `pair_pad(near, slot)` selects one of the two spots at a platform edge. `facing_dock(point, heading, reach)` positions the base within arm reach.
 
 ### Arm and camera
 
 - **`Arm`** configures the five joints and fingers in `__init__(movement)`. `ready()` checks their sensor readings. `downward_pose(x, y, z, cube_heading, tilt)` calculates the joint angles for a gripper target. `start(point, pick, now, heading)` prepares a floor or platform move, while `start_plate(slot, pick, now)` prepares a move to the rear plate.
 - `start_moves(approach, grip, pick, now, plate_move)` builds the approach, grip or release, and retreat. `command_move(now)` starts the current pose, `command_arm(target, synchronized)` checks joint limits and sends targets, and `angles_reached(target)` checks feedback. `holding()` checks the finger gap. `step(now)` advances the sequence or reports a timeout. `stop()` holds the current joint angles.
-- **`Camera`** enables the camera in `__init__(movement)`. `pixel_color(image, column, row)` reads a pixel and calls `color_of(red, green, blue)` to classify it. `pixels(image)` walks the image. `tile_color()` takes a vote over the center pixels. `cube_position(color, point)` estimates the center of a matching cube near a known point.
+- **`Camera`** enables the camera in `__init__(movement)`. `pixel_color(image, column, row)` reads a pixel and calls `color_of(red, green, blue)` to classify it. `tile_color()` takes a vote over the center pixels. `cube_position(color, point)` averages matching pixels near the expected cube position.
 
 ### ROS and the mission
 
 - **`Radio`** starts the ROS node and topics in `__init__(name, role)`. `poll()` services incoming messages once per tick, `report_devices(counts, now)` publishes the device counts, and `close()` shuts down the node. `send(run, index, color, phase, now)` publishes the current status. `receive(message)` uses `read_status(raw)` to validate and save a message. `matches(run, index, phase, color)` checks what the peer sent.
 - **`Mission`** receives the base, arm, camera, radio, and mission settings in `__init__(movement, arm, camera, radio, stage, cargo)`. `read_board(now)` reads the eight tiles, and `jobs_from_tiles(colors)` validates their sequence and builds the job list. `start_pickup(now)` prepares the station search. `see_cube(point, next_state, now)` checks the requested color and advances when the camera finds a cube.
 - `go(state, now, timeout)` sets the next state and its deadline. `drive(targets, now, speed, loaded)` follows the route and checks the grasp when carrying in the gripper. `report(phase, color)` selects the outgoing status. `report_handoff(phase)` and `peer_handoff(phase)` apply the single-cube or paired message format.
-- `start_pair_pad(state, near, picking, now)` prepares a paired handoff, `step_pair_pad(now)` handles each cube at that edge, and `next_pad_slot()` moves to the next position. `start_pair_delivery(now)` sets up the first placement after joint transport.
+- `step_handoff(now)` advances either a single arm action or a paired handoff. `start_pair_pad(state, near, picking, now)` prepares the pair, `step_pair_pad(now)` handles each cube at the platform edge, and `next_pad_slot()` moves to the next position. `start_pair_delivery(now)` sets up the first placement after joint transport.
 - `step_robot_1(now)` runs the floor states. `step_robot_2(now)` runs the platform states. `step(now)` checks faults and deadlines and calls the right role. `fail(reason)` stops movement and sets a fault status. `finish()` stops the base and records success.
 
 ### Test code
@@ -110,7 +111,7 @@ Start with `main()`. It reads `controllerArgs`, starts the devices and the ROS n
 
 In test worlds, `observe(stage, cargo)` runs **`Observer`**. Its `__init__(robot, stage, cargo)` reads the scene and subscribes to both robot topics. `color_rgb(node, shape_index)` reads a world object's palette color, `receive(role, message)` records ROS events, and `local_position(position, origin, rotation)` measures a cube relative to its robot. `track_pair(positions, now)` checks the joint trips, and `handoff_observed(index, color)` checks each transfer. `step()` monitors the cubes, crossings, and final placement. `finish(result)` prints the verdict, and `stop()` closes the test ROS node. The observer only watches the scene.
 
-`make_movement()` in `tests/test_components.py` supplies simulated Webots devices. `MovementTests` checks wheel directions (`test_strafe_wheel_directions`) and docking feedback (`test_docking_switches_to_stop`). `ArmTests` checks plate pickup, grasp feedback, and unreachable poses (`test_plate_pick_waits_for_joint_and_gripper_feedback`, `test_unreachable_grip`). `VisionTests` checks images and board pairing (`test_reads_color_and_locates_cube_from_pixels`, `test_pairs_board_rows_and_rejects_repeated_pickup`).
+`make_movement()` in `tests/test_components.py` supplies simulated Webots devices. `MovementTests` checks wheel directions (`test_strafe_wheel_directions`), docking feedback (`test_docking_switches_to_stop`), and waypoint timing (`test_route_waits_at_each_waypoint_and_resets`). `ArmTests` checks plate pickup, grasp feedback, and unreachable poses (`test_plate_pick_waits_for_joint_and_gripper_feedback`, `test_unreachable_grip`). `VisionTests` checks images and board pairing (`test_reads_color_and_locates_cube_from_pixels`, `test_pairs_board_rows_and_rejects_repeated_pickup`).
 
 ## Setup on another computer
 
@@ -150,6 +151,8 @@ Run the component tests with plain Python 3. They use simulated sensor readings 
 python3 -B -S -m unittest discover -s tests -p 'test_components.py' -v
 ```
 
+All seven component tests passed with the ROS environment variables cleared. `communication.py` is the only controller module that imports ROS.
+
 From the project directory, source Jazzy and run `python3 tests/check_project.py`. Use a case name such as `colors`, `bonus`, `bonus-colors`, or `split` to run a single check. The tests use temporary scenes and a local ROS domain. They check actual cube positions and both sides of the ROS exchange.
 
 | Checks run on Webots R2025a and ROS 2 Jazzy | Result |
@@ -160,4 +163,4 @@ From the project directory, source Jazzy and run `python3 tests/check_project.py
 | One-cube mode | First cube delivered and one empty crossing |
 | Unreadable tile, duplicate pickup tile, and missing requested cube | Both controllers stopped with the expected fault messages in each case |
 
-The observer received the required messages on both ROS topics in every successful run.
+All 10 scenarios passed after the refactor with Jazzy sourced from Zsh. The observer received the required messages on both ROS topics in every successful run.

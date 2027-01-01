@@ -41,6 +41,19 @@ class MovementTests(unittest.TestCase):
             motor.setVelocity.assert_called_with(0.0)
         self.assertAlmostEqual(angle_error(-math.pi + 0.1, math.pi - 0.1), 0.2)
 
+    def test_route_waits_at_each_waypoint_and_resets(self):
+        movement, _ = make_movement()
+        movement.dock = Mock(return_value=True)
+        route = [(0.1, 0.0, 0.0), (0.2, 0.0, 0.0)]
+        for now in (0.0, 0.1, 0.21, 0.22):
+            self.assertFalse(movement.follow(route, now))
+        self.assertTrue(movement.follow(route, 0.43))
+        self.assertTrue(movement.follow(route, 0.5))
+        self.assertEqual([call.args[0] for call in movement.dock.call_args_list], route)
+        movement.reset_route()
+        self.assertFalse(movement.follow(route, 1.0))
+        movement.dock.assert_called_with(route[0], 0.20)
+
 
 class ArmTests(unittest.TestCase):
     def test_plate_pick_waits_for_joint_and_gripper_feedback(self):

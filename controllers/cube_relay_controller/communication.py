@@ -78,7 +78,7 @@ class Radio:
     def send(self, run, index, color, phase, now):
         current = (run, index, color, phase)
         if current != self.last_sent or now >= self.next_send:
-            payload = dict(zip(("run", "index", "color", "phase"), current))
+            payload = {"run": run, "index": index, "color": color, "phase": phase}
             self.publisher.publish(String(data=json.dumps(payload)))
             self.next_send = now + 0.28
             self.last_sent = current
