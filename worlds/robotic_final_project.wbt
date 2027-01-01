@@ -3,9 +3,9 @@
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/kuka/youbot/protos/Youbot.proto"
 
 WorldInfo {
-  title "Cube Relay | Phase 3 Arena"
+  title "Cube Relay | Final Project"
   info [
-    "Phase 3 layout. Robot 1 starts in x < 0 and crosses around the south side of the platform."
+    "Robot 1 starts in x < 0 and crosses around the south side of the platform."
     "The floor tiles are separate objects. Read TILE_01 through TILE_08 in increasing x order."
   ]
   coordinateSystem "ENU"
